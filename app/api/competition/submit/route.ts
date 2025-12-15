@@ -1,0 +1,87 @@
+import { NextRequest, NextResponse } from "next/server";
+import connectToDB from "@/lib/mongoose";
+import Score from "@/models/Score";
+import jwt from "jsonwebtoken";
+
+const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key";
+
+function calculateScore(
+    round: number,
+    wpm: number,
+    accuracy: number,
+    timeTaken: number,
+    roundDuration: number
+): number {
+    const timeRemaining = Math.max(0, roundDuration - timeTaken);
+    const timeMultiplier = 1 + timeRemaining / roundDuration * 0.3; // 0-30% bonus
+
+    if (round === 0) {
+        // Boot-Up: No score
+        return 0;
+    }
+
+    if (round === 1) {
+        // Code Typing: Balanced WPM and Accuracy
+        const baseScore = (wpm * 10 + accuracy * 5) / 2;
+        return Math.round(baseScore * timeMultiplier);
+    }
+
+    if (round === 2) {
+        // Error Fixing: Heavy accuracy weighting
+        const baseScore = accuracy * 8 + wpm * 2;
+        const timeFactor = 1 + timeRemaining / roundDuration * 0.1; // 0-10% bonus
+        return Math.round(baseScore * timeFactor);
+    }
+
+    if (round === 3) {
+        // Memory: Complex scoring
+        const baseScore = wpm * 15 + accuracy * 5;
+        return Math.round(baseScore * timeMultiplier);
+    }
+
+    return 0;
+}
+
+export async function POST(req: NextRequest) {
+    try {
+        const token = req.cookies.get("authToken")?.value;
+
+        if (!token) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+
+        let userId: string;
+        try {
+            const decoded = jwt.verify(token, JWT_SECRET) as { userId: string };
+            userId = decoded.userId;
+        } catch {
+            return NextResponse.json({ error: "Invalid token" }, { status: 401 });
+        }
+
+        const { round, wpm, accuracy, timeTaken, roundDuration } = await req.json();
+
+        if (round === undefined || wpm === undefined || accuracy === undefined || timeTaken === undefined) {
+            return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+        }
+
+        await connectToDB();
+
+        const finalScore = calculateScore(round, wpm, accuracy, timeTaken, roundDuration || 900000);
+
+        const score = new Score({
+            user: userId,
+            round,
+            wpm,
+            accuracy,
+            timeTaken,
+            finalScore,
+        });
+
+        await score.save();
+
+        return NextResponse.json({ success: true, score: finalScore }, { status: 201 });
+    } catch (error) {
+        console.error("Score submission error:", error);
+        return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    }
+}
