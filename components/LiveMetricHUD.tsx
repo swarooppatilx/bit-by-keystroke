@@ -15,15 +15,15 @@ export function LiveMetricHUD({ wpm, accuracy, timeRemaining, className }: LiveM
     return (
         <Card className={cn("flex justify-between items-center gap-4 p-4", className)}>
             <div className="flex-1">
-                <p className="text-sm text-slate-400 mb-1">WPM</p>
+                <p className="text-sm text-muted-foreground mb-1">WPM</p>
                 <p className="text-3xl font-bold">{Math.round(wpm)}</p>
             </div>
             <div className="flex-1">
-                <p className="text-sm text-slate-400 mb-1">Accuracy</p>
+                <p className="text-sm text-muted-foreground mb-1">Accuracy</p>
                 <p className="text-3xl font-bold">{Math.round(accuracy)}%</p>
             </div>
             <div className="flex-1">
-                <p className="text-sm text-slate-400 mb-1">Time</p>
+                <p className="text-sm text-muted-foreground mb-1">Time Remaining</p>
                 <Badge variant="outline" className="text-lg font-mono">
                     {timeRemaining}
                 </Badge>

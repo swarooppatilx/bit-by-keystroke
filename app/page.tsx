@@ -97,20 +97,20 @@ export default function Home() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-950 p-8">
+    <div className="min-h-screen bg-background">
       <Dialog open={showRulebook} onOpenChange={setShowRulebook}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-3xl">Rulebook & Guidelines</DialogTitle>
+            <DialogTitle>Rulebook & Guidelines</DialogTitle>
           </DialogHeader>
           <div className="space-y-6 pr-4">
             {RULEBOOK_CONTENT.map((section, idx) => (
               <div key={idx} className="space-y-2">
                 <H3>{section.title}</H3>
-                <P className="text-slate-400">{section.content}</P>
+                <P className="text-muted-foreground">{section.content}</P>
               </div>
             ))}
-            <div className="pt-4 border-t border-slate-700">
+            <div className="pt-4 border-t">
               <Button
                 onClick={() => setShowRulebook(false)}
                 className="w-full"
@@ -122,7 +122,7 @@ export default function Home() {
         </DialogContent>
       </Dialog>
 
-      <div className="max-w-4xl mx-auto space-y-8">
+      <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
         {/* Header */}
         <div className="flex justify-between items-center">
           <H1>Bit-by-Keystroke</H1>
@@ -146,15 +146,15 @@ export default function Home() {
           </Card>
         )}
 
-        {/* Countdown */}
+        {/* Current Time */}
         <Card>
           <CardContent className="pt-6 text-center space-y-4">
             <H2 className="border-0">Current Time</H2>
-            <p className="text-6xl font-mono font-bold text-slate-50">{time}</p>
+            <p className="text-6xl font-mono font-bold text-foreground">{time}</p>
             <Muted>
               {canStartCompetition
-                ? "✓ Competition is live! You can start now."
-                : "⏳ Competition starts at 11:00 AM"}
+                ? "Competition is live. You can start now."
+                : "Competition starts at 11:00 AM"}
             </Muted>
           </CardContent>
         </Card>
@@ -178,16 +178,16 @@ export default function Home() {
           </Button>
         </div>
 
-        {/* Additional Info */}
-        <Card className="bg-slate-900">
+        {/* Competition Schedule */}
+        <Card>
           <CardContent className="pt-6 space-y-2">
             <H3>Competition Schedule</H3>
-            <ul className="space-y-2 text-slate-400">
-              <li>• Round 0 (Boot-Up): 0-15 minutes</li>
-              <li>• Round 1 (Code Typing): 15-30 minutes</li>
-              <li>• Round 2 (Error Fixing): 30-45 minutes</li>
-              <li>• Round 3 (Memory): 45-60 minutes</li>
-              <li>• Leaderboard Display: After completion</li>
+            <ul className="space-y-2 text-sm">
+              <li>Round 0 (Boot-Up): 0-15 minutes</li>
+              <li>Round 1 (Code Typing): 15-30 minutes</li>
+              <li>Round 2 (Error Fixing): 30-45 minutes</li>
+              <li>Round 3 (Memory): 45-60 minutes</li>
+              <li>Leaderboard Display: After completion</li>
             </ul>
           </CardContent>
         </Card>

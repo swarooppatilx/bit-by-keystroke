@@ -12,7 +12,7 @@ Table.displayName = "Table";
 
 const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
     ({ className, ...props }, ref) => (
-        <thead ref={ref} className={cn("border-b border-slate-700 bg-slate-900 [&_tr]:border-b-0", className)} {...props} />
+        <thead ref={ref} className={cn("border-b bg-muted-background [&_tr]:border-b-0", className)} {...props} />
     )
 );
 TableHeader.displayName = "TableHeader";
@@ -32,7 +32,7 @@ const TableFooter = React.forwardRef<HTMLTableSectionElement, React.HTMLAttribut
     ({ className, ...props }, ref) => (
         <tfoot
             ref={ref}
-            className={cn("border-t border-slate-700 bg-slate-900 font-medium [&>tr]:last:border-b-0", className)}
+            className={cn("border-t bg-muted-background font-semibold [&>tr]:last:border-b-0", className)}
             {...props}
         />
     )
@@ -43,7 +43,7 @@ const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTML
     ({ className, ...props }, ref) => (
         <tr
             ref={ref}
-            className={cn("border-b border-slate-700 transition-colors hover:bg-slate-800/50 data-[state=selected]:bg-slate-800", className)}
+            className={cn("border-b transition-colors hover:bg-muted-background data-[state=selected]:bg-muted-background", className)}
             {...props}
         />
     )
@@ -54,7 +54,7 @@ const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<
     ({ className, ...props }, ref) => (
         <th
             ref={ref}
-            className={cn("h-12 px-4 text-left align-middle font-medium text-slate-50 [&:has([role=checkbox])]:pr-0", className)}
+            className={cn("h-12 px-4 text-left align-middle font-semibold text-foreground [&:has([role=checkbox])]:pr-0", className)}
             {...props}
         />
     )
@@ -70,7 +70,7 @@ TableCell.displayName = "TableCell";
 
 const TableCaption = React.forwardRef<HTMLTableCaptionElement, React.HTMLAttributes<HTMLTableCaptionElement>>(
     ({ className, ...props }, ref) => (
-        <caption ref={ref} className={cn("mt-4 text-sm text-slate-400", className)} {...props} />
+        <caption ref={ref} className={cn("mt-4 text-sm text-muted-foreground", className)} {...props} />
     )
 );
 TableCaption.displayName = "TableCaption";

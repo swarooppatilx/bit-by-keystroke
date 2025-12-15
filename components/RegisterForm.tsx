@@ -54,11 +54,11 @@ export default function RegisterForm({ onSuccess }: RegisterFormProps) {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center p-4">
+        <div className="min-h-screen flex items-center justify-center p-4 bg-background">
             <Card className="w-full max-w-md">
-                <CardHeader>
+                <CardHeader className="space-y-2">
                     <CardTitle>
-                        <H1 className="text-3xl">Bit-by-Keystroke</H1>
+                        <H1>Bit-by-Keystroke</H1>
                     </CardTitle>
                     <CardDescription>Create a new account</CardDescription>
                 </CardHeader>
@@ -112,16 +112,16 @@ export default function RegisterForm({ onSuccess }: RegisterFormProps) {
                             />
                         </div>
 
-                        {error && <p className="text-red-500 text-sm">{error}</p>}
+                        {error && <p className="text-destructive text-sm">{error}</p>}
 
                         <Button type="submit" className="w-full" disabled={isLoading}>
                             {isLoading ? "Registering..." : "Register"}
                         </Button>
 
-                        <p className="text-center text-sm text-slate-400">
+                        <p className="text-center text-sm text-muted-foreground">
                             Already have an account?{" "}
-                            <a href="/login" className="text-slate-50 hover:underline">
-                                Sign in here
+                            <a href="/login" className="text-foreground hover:underline font-semibold">
+                                Sign in
                             </a>
                         </p>
                     </form>

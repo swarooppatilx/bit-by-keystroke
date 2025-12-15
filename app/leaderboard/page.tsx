@@ -68,15 +68,15 @@ export default function LeaderboardPage() {
 
     if (isLoading || !user) {
         return (
-            <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-                <p className="text-slate-400">Loading leaderboard...</p>
+            <div className="min-h-screen bg-background flex items-center justify-center">
+                <p className="text-muted-foreground">Loading leaderboard...</p>
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-slate-950 p-8">
-            <div className="max-w-6xl mx-auto space-y-8">
+        <div className="min-h-screen bg-background">
+            <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
                 {/* Header */}
                 <div className="flex justify-between items-center">
                     <H1>Final Results</H1>
@@ -91,19 +91,19 @@ export default function LeaderboardPage() {
                 </div>
 
                 {/* Congratulations Card */}
-                <Card className="bg-gradient-to-r from-slate-900 to-slate-800 border-slate-600">
+                <Card>
                     <CardContent className="pt-6 space-y-4 text-center">
-                        <H2 className="border-0 text-3xl">🎉 Congratulations!</H2>
+                        <H2>Congratulations</H2>
                         <P className="text-lg">
-                            Thank you for participating in <span className="font-bold text-slate-50">Bit-by-Keystroke</span>
+                            Thank you for participating in <span className="font-semibold">Bit-by-Keystroke</span>
                         </P>
                         <div className="space-y-2">
-                            <P className="text-slate-300">
-                                Your ranking: <Badge className="ml-2 px-3 py-1 text-lg">{userRank > 0 ? `#${userRank}` : "N/A"}</Badge>
+                            <P className="text-muted-foreground">
+                                Your ranking: <Badge className="ml-2 px-3 py-1">{userRank > 0 ? `#${userRank}` : "N/A"}</Badge>
                             </P>
                             {leaderboard.length > 0 && leaderboard[0] && (
-                                <P className="text-slate-300">
-                                    Top score: <span className="font-semibold text-slate-50">{leaderboard[0].totalScore}</span>
+                                <P className="text-muted-foreground">
+                                    Top score: <span className="font-semibold">{leaderboard[0].totalScore}</span>
                                 </P>
                             )}
                         </div>
@@ -133,20 +133,17 @@ export default function LeaderboardPage() {
                                             return (
                                                 <TableRow
                                                     key={entry.userId}
-                                                    className={isCurrentUser ? "bg-slate-900" : ""}
+                                                    className={isCurrentUser ? "bg-muted-background" : ""}
                                                 >
-                                                    <TableCell className="font-bold">
-                                                        {index === 0 && "🥇"}
-                                                        {index === 1 && "🥈"}
-                                                        {index === 2 && "🥉"}
-                                                        {index > 2 && `#${index + 1}`}
+                                                    <TableCell className="font-semibold">
+                                                        #{index + 1}
                                                     </TableCell>
                                                     <TableCell>
                                                         {entry.name}
                                                         {isCurrentUser && <Badge className="ml-2">You</Badge>}
                                                     </TableCell>
-                                                    <TableCell className="text-slate-400">{entry.prn}</TableCell>
-                                                    <TableCell className="text-right font-bold text-lg">
+                                                    <TableCell className="text-muted-foreground">{entry.prn}</TableCell>
+                                                    <TableCell className="text-right font-semibold text-lg">
                                                         {entry.totalScore}
                                                     </TableCell>
                                                 </TableRow>
@@ -162,17 +159,17 @@ export default function LeaderboardPage() {
                 </Card>
 
                 {/* Next Steps Card */}
-                <Card className="bg-slate-900">
+                <Card>
                     <CardHeader>
-                        <CardTitle>What&apos;s Next?</CardTitle>
+                        <CardTitle>What's Next?</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <ul className="space-y-2 text-slate-300">
-                            <li>✓ Check your ranking on the leaderboard</li>
-                            <li>✓ Share your results with friends</li>
-                            <li>✓ Return to Home to take the competition again</li>
+                        <ul className="space-y-2 text-sm">
+                            <li>Check your ranking on the leaderboard</li>
+                            <li>Share your results with friends</li>
+                            <li>Return to Home to take the competition again</li>
                         </ul>
-                        <Button onClick={handleRestart} className="w-full mt-4">
+                        <Button onClick={handleRestart} className="w-full">
                             Return to Home
                         </Button>
                     </CardContent>

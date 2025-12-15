@@ -52,11 +52,11 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center p-4">
+        <div className="min-h-screen flex items-center justify-center p-4 bg-background">
             <Card className="w-full max-w-md">
-                <CardHeader>
+                <CardHeader className="space-y-2">
                     <CardTitle>
-                        <H1 className="text-3xl">Bit-by-Keystroke</H1>
+                        <H1>Bit-by-Keystroke</H1>
                     </CardTitle>
                     <CardDescription>Sign in to your account</CardDescription>
                 </CardHeader>
@@ -86,15 +86,15 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
                             />
                         </div>
 
-                        {error && <p className="text-red-500 text-sm">{error}</p>}
+                        {error && <p className="text-destructive text-sm">{error}</p>}
 
                         <Button type="submit" className="w-full" disabled={isLoading}>
                             {isLoading ? "Signing in..." : "Sign In"}
                         </Button>
 
-                        <p className="text-center text-sm text-slate-400">
+                        <p className="text-center text-sm text-muted-foreground">
                             Don&apos;t have an account?{" "}
-                            <a href="/register" className="text-slate-50 hover:underline">
+                            <a href="/register" className="text-foreground hover:underline font-semibold">
                                 Register here
                             </a>
                         </p>

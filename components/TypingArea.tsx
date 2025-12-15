@@ -31,14 +31,14 @@ export function TypingArea({
     }, [autoFocus]);
 
     return (
-        <Card className={cn("p-4", className)}>
+        <Card className={cn("p-4 border-2", className)}>
             <Textarea
                 ref={textareaRef}
                 placeholder={placeholder}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 readOnly={readOnly}
-                className="font-mono min-h-[300px] resize-none"
+                className="font-mono min-h-75 resize-none text-base"
             />
         </Card>
     );

@@ -5,6 +5,8 @@ export interface IUser extends Document {
     name: string;
     prn: string;
     password: string;
+    createdAt: Date;
+    updatedAt: Date;
     comparePassword(password: string): Promise<boolean>;
 }
 

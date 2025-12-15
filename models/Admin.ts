@@ -1,0 +1,55 @@
+import mongoose from "mongoose";
+
+export interface RoundConfig {
+    roundNumber: number;
+    durationMs: number;
+    roundName: string;
+    description: string;
+    scoringFormula: {
+        wpmWeight: number;
+        accuracyWeight: number;
+        speedBonusMax: number;
+    };
+}
+
+export interface GameConfig {
+    competitionStartTime: number; // unix timestamp
+    competitionEndTime: number; // unix timestamp
+    maxRounds: number;
+    roundConfigs: RoundConfig[];
+    copyCasteDisabled: boolean;
+    tabSwitchDisqualification: boolean;
+    serverSyncInterval: number; // ms
+    allowNetworkReconnect: boolean;
+}
+
+const gameConfigSchema = new mongoose.Schema<GameConfig>(
+    {
+        competitionStartTime: { type: Number, required: true },
+        competitionEndTime: { type: Number, required: true },
+        maxRounds: { type: Number, required: true, default: 4 },
+        roundConfigs: [
+            {
+                roundNumber: { type: Number, required: true },
+                durationMs: { type: Number, required: true },
+                roundName: { type: String, required: true },
+                description: { type: String, required: true },
+                scoringFormula: {
+                    wpmWeight: { type: Number, required: true, default: 0.5 },
+                    accuracyWeight: { type: Number, required: true, default: 0.5 },
+                    speedBonusMax: { type: Number, required: true, default: 10 },
+                },
+            },
+        ],
+        copyCasteDisabled: { type: Boolean, required: true, default: true },
+        tabSwitchDisqualification: { type: Boolean, required: true, default: true },
+        serverSyncInterval: { type: Number, required: true, default: 100 },
+        allowNetworkReconnect: { type: Boolean, required: true, default: true },
+    },
+    { timestamps: true }
+);
+
+// Only one config document should exist
+gameConfigSchema.index({ _id: 1 }, { unique: true });
+
+export default mongoose.models.GameConfig || mongoose.model<GameConfig>("GameConfig", gameConfigSchema);
