@@ -2,196 +2,354 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+	Dialog,
+	DialogContent,
+	DialogHeader,
+	DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { H1, H2, H3, P, Muted } from "@/components/ui/typography";
+import { H2, H3, P, Muted } from "@/components/ui/typography";
 import { ServerTimer } from "@/components/ServerTimer";
+import Logo from "@/components/ui/Logo";
+import { GameConfig } from "@/models/Admin";
+
+interface ServerTimeResponse {
+	unix: number;
+	competitionStartTime: number;
+	competitionEndTime: number;
+	competitionActive: boolean;
+	beforeStart: boolean;
+	afterEnd: boolean;
+	currentRound: number;
+	timeRemainingInRound: number;
+	totalRounds: number;
+	message?: string;
+}
 
 export default function Home() {
-  const router = useRouter();
-  const [time, setTime] = useState<string>("Loading...");
-  const [showRulebook, setShowRulebook] = useState(true);
-  const [canStartCompetition, setCanStartCompetition] = useState(false);
+	const router = useRouter();
+	const [time, setTime] = useState<string>("Loading...");
+	const [showRulebook, setShowRulebook] = useState(true);
+	const [canStartCompetition, setCanStartCompetition] = useState(false);
+	const [competitionState, setCompetitionState] = useState<{
+		active: boolean;
+		beforeStart: boolean;
+		afterEnd: boolean;
+		startTime: number;
+		endTime: number;
+	}>({
+		active: false,
+		beforeStart: true,
+		afterEnd: false,
+		startTime: 0,
+		endTime: 0,
+	});
+	const [gameConfig, setGameConfig] = useState<GameConfig | null>(null);
 
-  // Initialize user from localStorage synchronously to avoid setState in effect
-  const [user] = useState<{ id: string; name: string; prn: string } | null>(() => {
-    if (typeof window === "undefined") return null;
+	// Initialize user from localStorage synchronously to avoid setState in effect
+	const [user] = useState<{ id: string; name: string; prn: string } | null>(
+		() => {
+			if (typeof window === "undefined") return null;
 
-    try {
-      const userData = localStorage.getItem("user");
-      return userData ? JSON.parse(userData) : null;
-    } catch {
-      return null;
-    }
-  });
+			try {
+				const userData = localStorage.getItem("user");
+				return userData ? JSON.parse(userData) : null;
+			} catch {
+				return null;
+			}
+		}
+	);
 
-  useEffect(() => {
-    // Redirect if not authenticated
-    if (!user) {
-      router.push("/login");
-    }
-  }, [user, router]);
+	// Fetch game configuration
+	const fetchGameConfig = async () => {
+		try {
+			const res = await fetch("/api/admin/config");
+			if (!res.ok) throw new Error("Failed to fetch config");
+			const config: GameConfig = await res.json();
+			setGameConfig(config);
+		} catch (error) {
+			console.error("Failed to fetch game config:", error);
+		}
+	};
 
-  const handleTimeUpdate = (serverTime: number) => {
-    const hour = new Date(serverTime).getHours();
-    const minute = new Date(serverTime).getMinutes();
-    const second = new Date(serverTime).getSeconds();
+	// Sync with server time
+	const syncServerTime = async () => {
+		try {
+			const res = await fetch("/api/time");
+			if (!res.ok) throw new Error("Failed to fetch server time");
+			const data: ServerTimeResponse = await res.json();
 
-    setTime(
-      `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:${String(second).padStart(2, "0")}`
-    );
+			setCompetitionState({
+				active: data.competitionActive,
+				beforeStart: data.beforeStart,
+				afterEnd: data.afterEnd,
+				startTime: data.competitionStartTime,
+				endTime: data.competitionEndTime,
+			});
 
-    // Check if it's 11:00 AM or later
-    setCanStartCompetition(hour >= 11);
-  };
+			setCanStartCompetition(data.competitionActive);
+		} catch (error) {
+			console.error("Failed to sync server time:", error);
+		}
+	};
 
-  const handleStartCompetition = () => {
-    if (canStartCompetition) {
-      router.push("/competition");
-    }
-  };
+	useEffect(() => {
+		// Redirect if not authenticated
+		if (!user) {
+			router.push("/login");
+			return;
+		}
 
-  const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
-    localStorage.removeItem("user");
-    router.push("/login");
-  };
+		fetchGameConfig();
+		syncServerTime();
 
-  const RULEBOOK_CONTENT = [
-    {
-      title: "Overview",
-      content:
-        "Bit-by-Keystroke is a four-round typing competition designed to test your speed, accuracy, memory, and debugging skills. Each round has unique challenges and scoring mechanisms.",
-    },
-    {
-      title: "Round 0: Boot-Up (15 minutes)",
-      content:
-        "This is your warm-up round. Type freely to familiarize yourself with the interface and keyboard synchronization. No score is recorded, but metrics are displayed for your reference.",
-    },
-    {
-      title: "Round 1: Code Typing (15 minutes)",
-      content:
-        "You will be presented with a code snippet. Type it exactly as shown, including all whitespace, indentation, and special characters. Your score is based on words per minute (WPM) and accuracy. Time remaining provides a 0-30% bonus.",
-    },
-    {
-      title: "Round 2: Error Fixing (15 minutes)",
-      content:
-        "A buggy code snippet is displayed. You must type the corrected version exactly. Accuracy is heavily weighted (80%). Speed has a minor impact (20%). Time remaining provides a 0-10% bonus.",
-    },
-    {
-      title: "Round 3: Memory Typing (15 minutes total)",
-      content:
-        "Phase A (30s): Memorize the displayed words. Phase B (14m 30s): Type the words you remember. Score is based on: correct words recalled (50%), accuracy (30%), and typing speed (20%).",
-    },
-    {
-      title: "Scoring & Leaderboard",
-      content:
-        "Your final score is the sum of Rounds 1, 2, and 3. Results are displayed on a global leaderboard ranked by total score. Higher WPM and accuracy result in higher scores.",
-    },
-    {
-      title: "Important Rules",
-      content:
-        "1. All timing is server-synchronized to prevent cheating. 2. Switching tabs or minimizing the window may disqualify you. 3. You cannot pause or resume a round once started. 4. Copy-paste is disabled. 5. Network disconnections will result in automatic submission of your current progress.",
-    },
-  ];
+		// Poll server time every second
+		const interval = setInterval(syncServerTime, 1000);
+		return () => clearInterval(interval);
+	}, [user, router]);
 
-  return (
-    <div className="min-h-screen bg-background">
-      <Dialog open={showRulebook} onOpenChange={setShowRulebook}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Rulebook & Guidelines</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-6 pr-4">
-            {RULEBOOK_CONTENT.map((section, idx) => (
-              <div key={idx} className="space-y-2">
-                <H3>{section.title}</H3>
-                <P className="text-muted-foreground">{section.content}</P>
-              </div>
-            ))}
-            <div className="pt-4 border-t">
-              <Button
-                onClick={() => setShowRulebook(false)}
-                className="w-full"
-              >
-                I Understand, Let&apos;s Begin
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+	const handleTimeUpdate = (serverTime: number) => {
+		const hour = new Date(serverTime).getHours();
+		const minute = new Date(serverTime).getMinutes();
+		const second = new Date(serverTime).getSeconds();
 
-      <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
-        {/* Header */}
-        <div className="flex justify-between items-center">
-          <H1>Bit-by-Keystroke</H1>
-          <div className="flex gap-4 items-center">
-            <ServerTimer onTimeUpdate={handleTimeUpdate} />
-            <Button variant="outline" onClick={handleLogout}>
-              Logout
-            </Button>
-          </div>
-        </div>
+		setTime(
+			`${String(hour).padStart(2, "0")}:${String(minute).padStart(
+				2,
+				"0"
+			)}:${String(second).padStart(2, "0")}`
+		);
+	};
 
-        {/* Welcome Card */}
-        {user && (
-          <Card>
-            <CardContent className="pt-6">
-              <P>Welcome, <span className="font-semibold">{user.name}</span> ({user.prn})</P>
-              <Muted className="mt-2">
-                You are logged in and ready to compete. Read the rulebook carefully before starting.
-              </Muted>
-            </CardContent>
-          </Card>
-        )}
+	const handleStartCompetition = () => {
+		if (canStartCompetition) {
+			router.push("/competition");
+		}
+	};
 
-        {/* Current Time */}
-        <Card>
-          <CardContent className="pt-6 text-center space-y-4">
-            <H2 className="border-0">Current Time</H2>
-            <p className="text-6xl font-mono font-bold text-foreground">{time}</p>
-            <Muted>
-              {canStartCompetition
-                ? "Competition is live. You can start now."
-                : "Competition starts at 11:00 AM"}
-            </Muted>
-          </CardContent>
-        </Card>
+	const handleLogout = async () => {
+		await fetch("/api/auth/logout", { method: "POST" });
+		localStorage.removeItem("user");
+		router.push("/login");
+	};
 
-        {/* Action Buttons */}
-        <div className="flex gap-4">
-          <Button
-            onClick={() => setShowRulebook(true)}
-            variant="outline"
-            className="flex-1"
-          >
-            View Rulebook
-          </Button>
-          <Button
-            onClick={handleStartCompetition}
-            disabled={!canStartCompetition}
-            className="flex-1"
-            size="lg"
-          >
-            {canStartCompetition ? "Start Competition" : "Waiting for 11:00 AM"}
-          </Button>
-        </div>
+	const getRulebookContent = () => {
+		if (!gameConfig) {
+			return [
+				{
+					title: "Loading...",
+					content: "Please wait while we load the competition rules.",
+				},
+			];
+		}
 
-        {/* Competition Schedule */}
-        <Card>
-          <CardContent className="pt-6 space-y-2">
-            <H3>Competition Schedule</H3>
-            <ul className="space-y-2 text-sm">
-              <li>Round 0 (Boot-Up): 0-15 minutes</li>
-              <li>Round 1 (Code Typing): 15-30 minutes</li>
-              <li>Round 2 (Error Fixing): 30-45 minutes</li>
-              <li>Round 3 (Memory): 45-60 minutes</li>
-              <li>Leaderboard Display: After completion</li>
-            </ul>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  );
+		const rounds = gameConfig.roundConfigs;
+		return [
+			{
+				title: "Overview",
+				content:
+					"Bit-by-Keystroke is a four-round typing competition designed to test your speed, accuracy, memory, and debugging skills. Each round has unique challenges and scoring mechanisms.",
+			},
+			{
+				title: `Round 0: ${rounds[0]?.roundName || "Boot-Up"} (${
+					rounds[0]?.durationMs / 60000 || 15
+				} minutes)`,
+				content:
+					"This is your warm-up round. Type freely to familiarize yourself with the interface and keyboard synchronization. No score is recorded, but metrics are displayed for your reference.",
+			},
+			{
+				title: `Round 1: ${rounds[1]?.roundName || "Code Typing"} (${
+					rounds[1]?.durationMs / 60000 || 15
+				} minutes)`,
+				content: `You will be presented with a code snippet. Type it exactly as shown, including all whitespace, indentation, and special characters. Your score is based on words per minute (WPM: ${
+					rounds[1]?.scoringFormula.wpmWeight * 100 || 30
+				}%) and accuracy (${
+					rounds[1]?.scoringFormula.accuracyWeight * 100 || 70
+				}%). Time remaining provides a 0-${
+					rounds[1]?.scoringFormula.speedBonusMax || 5
+				}% bonus.`,
+			},
+			{
+				title: `Round 2: ${rounds[2]?.roundName || "Error Fixing"} (${
+					rounds[2]?.durationMs / 60000 || 15
+				} minutes)`,
+				content: `A buggy code snippet is displayed. You must type the corrected version exactly. Accuracy is heavily weighted (${
+					rounds[2]?.scoringFormula.accuracyWeight * 100 || 80
+				}%). Speed has a minor impact (${
+					rounds[2]?.scoringFormula.wpmWeight * 100 || 20
+				}%). Time remaining provides a 0-${
+					rounds[2]?.scoringFormula.speedBonusMax || 10
+				}% bonus.`,
+			},
+			{
+				title: `Round 3: ${rounds[3]?.roundName || "Memory Typing"} (${
+					rounds[3]?.durationMs / 60000 || 15
+				} minutes total)`,
+				content: `Phase A (30s): Memorize the displayed words. Phase B (${
+					(rounds[3]?.durationMs - 30000) / 60000 || 14.5
+				}m): Type the words you remember. Score is based on: correct words recalled (50%), accuracy (${
+					rounds[3]?.scoringFormula.accuracyWeight * 100 || 50
+				}%), and typing speed (${
+					rounds[3]?.scoringFormula.wpmWeight * 100 || 50
+				}%).`,
+			},
+			{
+				title: "Scoring & Leaderboard",
+				content:
+					"Your final score is the sum of Rounds 1, 2, and 3. Results are displayed on a global leaderboard ranked by total score. Higher WPM and accuracy result in higher scores.",
+			},
+			{
+				title: "Important Rules",
+				content:
+					"1. All timing is server-synchronized to prevent cheating.\n 2. Switching tabs or minimizing the window may disqualify you.\n 3. You cannot pause or resume a round once started.\n 4. Copy-paste is disabled.\n 5. Network disconnections will result in automatic submission of your current progress.",
+			},
+		];
+	};
+
+	return (
+		<div className="min-h-screen bg-background">
+			<Dialog open={showRulebook} onOpenChange={setShowRulebook}>
+				<DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+					<DialogHeader>
+						<DialogTitle>Rulebook & Guidelines</DialogTitle>
+					</DialogHeader>
+					<div className="space-y-6 pr-4">
+						{getRulebookContent().map((section, idx) => (
+							<div key={idx} className="space-y-2">
+								<H3>{section.title}</H3>
+								{section.content.split("\n").map((content, contentIdx) => (
+									<P className="text-muted-foreground" key={contentIdx}>
+										{content}
+									</P>
+								))}
+							</div>
+						))}
+						<div className="pt-4 border-t">
+							<Button onClick={() => setShowRulebook(false)} className="w-full">
+								I Understand, Let&apos;s Begin
+							</Button>
+						</div>
+					</div>
+				</DialogContent>
+			</Dialog>
+
+			<div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+				{/* Header */}
+				<div className="flex justify-between items-center">
+					<Logo />
+					<div className="flex gap-4 items-center">
+						<ServerTimer onTimeUpdate={handleTimeUpdate} />
+						<Button variant="outline" onClick={handleLogout}>
+							Logout
+						</Button>
+					</div>
+				</div>
+
+				{/* Welcome Card */}
+				{user && (
+					<Card>
+						<CardContent className="pt-6">
+							<P>
+								Welcome, <span className="font-semibold">{user.name}</span> (
+								{user.prn})
+							</P>
+							<Muted className="mt-2">
+								You are logged in and ready to compete. Read the rulebook
+								carefully before starting.
+							</Muted>
+						</CardContent>
+					</Card>
+				)}
+
+				{/* Current Time */}
+				<Card>
+					<CardContent className="pt-6 text-center space-y-4">
+						<H2 className="border-0">Current Time</H2>
+						<p className="text-6xl font-mono font-bold text-foreground">
+							{time}
+						</p>
+						<Muted>
+							{competitionState.active
+								? "Competition is live. You can start now."
+								: competitionState.beforeStart
+								? `Competition starts at ${new Date(
+										competitionState.startTime
+								  ).toLocaleTimeString()}`
+								: "Competition has ended"}
+						</Muted>
+					</CardContent>
+				</Card>
+
+				{/* Action Buttons */}
+				<div className="flex gap-4">
+					<Button
+						onClick={() => setShowRulebook(true)}
+						variant="outline"
+						className="flex-1"
+					>
+						View Rulebook
+					</Button>
+					<Button
+						onClick={handleStartCompetition}
+						disabled={!canStartCompetition}
+						className="flex-1"
+						size="lg"
+					>
+						{competitionState.active
+							? "Start Competition"
+							: competitionState.beforeStart
+							? "Waiting for Competition Start"
+							: "Competition Ended"}
+					</Button>
+				</div>
+
+				{/* Competition Schedule */}
+				<Card>
+					<CardContent className="pt-6 space-y-2">
+						<H3>Competition Schedule</H3>
+						{gameConfig ? (
+							<div className="space-y-4">
+								<div className="grid grid-cols-2 gap-4 text-sm">
+									<div>
+										<Muted>Start Time</Muted>
+										<P className="font-semibold">
+											{new Date(
+												gameConfig.competitionStartTime
+											).toLocaleString()}
+										</P>
+									</div>
+									<div>
+										<Muted>End Time</Muted>
+										<P className="font-semibold">
+											{new Date(gameConfig.competitionEndTime).toLocaleString()}
+										</P>
+									</div>
+								</div>
+								<ul className="space-y-2 text-sm">
+									{gameConfig.roundConfigs.map((round, idx) => {
+										const startMin = gameConfig.roundConfigs
+											.slice(0, idx)
+											.reduce((acc, r) => acc + r.durationMs / 60000, 0);
+										const endMin = startMin + round.durationMs / 60000;
+										return (
+											<li key={round.roundNumber}>
+												Round {round.roundNumber} ({round.roundName}):{" "}
+												{Math.round(startMin)}-{Math.round(endMin)} minutes (
+												{round.durationMs / 60000} min duration)
+											</li>
+										);
+									})}
+									<li>Leaderboard Display: After completion</li>
+								</ul>
+							</div>
+						) : (
+							<P className="text-muted-foreground">Loading schedule...</P>
+						)}
+					</CardContent>
+				</Card>
+			</div>
+		</div>
+	);
 }

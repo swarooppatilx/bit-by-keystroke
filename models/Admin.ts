@@ -21,6 +21,8 @@ export interface GameConfig {
     tabSwitchDisqualification: boolean;
     serverSyncInterval: number; // ms
     allowNetworkReconnect: boolean;
+    memoryOrderMatters: boolean;
+    errorFixingIgnoreWhitespace: boolean;
 }
 
 const gameConfigSchema = new mongoose.Schema<GameConfig>(
@@ -45,6 +47,8 @@ const gameConfigSchema = new mongoose.Schema<GameConfig>(
         tabSwitchDisqualification: { type: Boolean, required: true, default: true },
         serverSyncInterval: { type: Number, required: true, default: 100 },
         allowNetworkReconnect: { type: Boolean, required: true, default: true },
+        memoryOrderMatters: { type: Boolean, required: true, default: false },
+        errorFixingIgnoreWhitespace: { type: Boolean, required: true, default: false },
     },
     { timestamps: true }
 );

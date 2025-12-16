@@ -11,7 +11,7 @@ export async function GET() {
         // Create default config if it doesn't exist
         if (!config) {
             const elevenAM = new Date();
-            elevenAM.setHours(11, 0, 0, 0);
+            elevenAM.setHours(21, 52, 0, 0);
             const startTime = elevenAM.getTime();
             const endTime = startTime + 4 * 60 * 60 * 1000; // 4 hours
 
@@ -24,7 +24,8 @@ export async function GET() {
                         roundNumber: 0,
                         durationMs: 15 * 60 * 1000,
                         roundName: "Boot-Up",
-                        description: "Warm-up round. Type freely to get comfortable.",
+                        description:
+                            "Warm-up round. Type freely to get comfortable.",
                         scoringFormula: {
                             wpmWeight: 0.5,
                             accuracyWeight: 0.5,
@@ -77,7 +78,9 @@ export async function GET() {
         return NextResponse.json(config, { status: 200 });
     } catch (error) {
         console.error("Failed to fetch config:", error);
-        return NextResponse.json({ error: "Failed to fetch config" }, { status: 500 });
+        return NextResponse.json({ error: "Failed to fetch config" }, {
+            status: 500,
+        });
     }
 }
 
@@ -99,6 +102,8 @@ export async function PUT(request: Request) {
         return NextResponse.json(config, { status: 200 });
     } catch (error) {
         console.error("Failed to update config:", error);
-        return NextResponse.json({ error: "Failed to update config" }, { status: 500 });
+        return NextResponse.json({ error: "Failed to update config" }, {
+            status: 500,
+        });
     }
 }
