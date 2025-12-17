@@ -91,6 +91,8 @@ export default function AdminPage() {
         tabSwitchDisqualification: boolean;
         serverSyncInterval: number;
         allowNetworkReconnect: boolean;
+        memoryOrderMatters: boolean;
+        errorFixingIgnoreWhitespace: boolean;
     }) => {
         handleSaveConfig(settings);
     };
@@ -202,6 +204,8 @@ export default function AdminPage() {
                             tabSwitchDisqualification={config.tabSwitchDisqualification}
                             serverSyncInterval={config.serverSyncInterval}
                             allowNetworkReconnect={config.allowNetworkReconnect}
+                            memoryOrderMatters={config.memoryOrderMatters ?? false}
+                            errorFixingIgnoreWhitespace={config.errorFixingIgnoreWhitespace ?? false}
                             onUpdate={handleGeneralSettingsUpdate}
                         />
                     </div>

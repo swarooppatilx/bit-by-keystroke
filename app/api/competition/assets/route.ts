@@ -32,6 +32,23 @@ function findMax(arr) {
   }
   return max;
 }`,
+  errorCode: `function sumArray(ar) {
+  let total = 0;
+  for (let i = 0; i <= arr.length; i++) {
+    total += arr[i];
+  }
+  return totl;
+}
+
+function findMax(arr) {
+  let max = arr[0];
+  for (let i = 1; i < arr.lenght; i++) {
+    if (arr[i] > max) {
+      max = arr[i]
+    }
+  }
+  return max;
+}`,
   memory: [
     "JavaScript",
     "TypeScript",
@@ -47,7 +64,7 @@ function findMax(arr) {
 export async function GET(req: NextRequest) {
   const type = req.nextUrl.searchParams.get("type");
 
-  if (!type || !["boot", "code", "error", "memory"].includes(type)) {
+  if (!type || !["boot", "code", "error", "errorCode", "memory"].includes(type)) {
     return NextResponse.json({ error: "Invalid asset type" }, { status: 400 });
   }
 
@@ -62,7 +79,7 @@ export async function PUT(req: NextRequest) {
     const body = await req.json();
     const { type, asset } = body;
 
-    if (!type || !["boot", "code", "error", "memory"].includes(type)) {
+    if (!type || !["boot", "code", "error", "errorCode", "memory"].includes(type)) {
       return NextResponse.json({ error: "Invalid asset type" }, { status: 400 });
     }
 

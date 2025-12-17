@@ -5,36 +5,35 @@ import { ToastProvider } from "@/components/ui/toast";
 import "./globals.css";
 
 const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["400", "600"],
+	variable: "--font-inter",
+	subsets: ["latin"],
+	weight: ["400", "600"],
 });
 
 const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
-  weight: ["400", "600"],
+	variable: "--font-jetbrains-mono",
+	subsets: ["latin"],
+	weight: ["400", "600"],
 });
 
 export const metadata: Metadata = {
-  title: "Bit-by-Keystroke - Typing Competition",
-  description: "A secure, time-synchronized typing competition platform for students",
+	title: "Bit by Keystrokes - Typing Competition",
+	description:
+		"A secure, time-synchronized typing competition platform for students",
 };
 
 export default function RootLayout({
-  children,
+	children,
 }: Readonly<{
-  children: React.ReactNode;
+	children: React.ReactNode;
 }>) {
-  return (
-    <html lang="en">
-      <body
-        className={`${inter.variable} ${jetbrainsMono.variable} antialiased font-sans`}
-      >
-        <ToastProvider>
-          {children}
-        </ToastProvider>
-      </body>
-    </html>
-  );
+	return (
+		<html lang="en">
+			<body
+				className={`${inter.variable} ${jetbrainsMono.variable} antialiased font-sans`}
+			>
+				<ToastProvider>{children}</ToastProvider>
+			</body>
+		</html>
+	);
 }

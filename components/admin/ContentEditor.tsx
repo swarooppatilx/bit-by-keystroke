@@ -15,6 +15,7 @@ export function ContentEditor({ onUpdate }: ContentEditorProps) {
     const [bootText, setBootText] = useState("");
     const [codeText, setCodeText] = useState("");
     const [errorText, setErrorText] = useState("");
+    const [errorCodeText, setErrorCodeText] = useState("");
     const [memoryWords, setMemoryWords] = useState("");
     const [loading, setLoading] = useState(false);
     const { addToast } = useToast();
@@ -25,11 +26,13 @@ export function ContentEditor({ onUpdate }: ContentEditorProps) {
             fetch("/api/competition/assets?type=boot").then(r => r.json()),
             fetch("/api/competition/assets?type=code").then(r => r.json()),
             fetch("/api/competition/assets?type=error").then(r => r.json()),
+            fetch("/api/competition/assets?type=errorCode").then(r => r.json()),
             fetch("/api/competition/assets?type=memory").then(r => r.json()),
-        ]).then(([boot, code, error, memory]) => {
+        ]).then(([boot, code, error, errorCode, memory]) => {
             setBootText(boot.asset);
             setCodeText(code.asset);
             setErrorText(error.asset);
+            setErrorCodeText(errorCode.asset);
             setMemoryWords(Array.isArray(memory.asset) ? memory.asset.join("\n") : memory.asset);
         });
     });
@@ -135,19 +138,20 @@ export function ContentEditor({ onUpdate }: ContentEditorProps) {
             <Card>
                 <CardHeader>
                     <div className="flex justify-between items-center">
-                        <CardTitle>Round 2: Error Correction Code</CardTitle>
-                        <div className="flex gap-2">
+                        <CardTitle>Round 2: Error Correction Challenge</CardTitle>
+                        <Badge variant="outline">Split View</Badge>
+                    </div>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                    <div className="space-y-2">
+                        <label className="text-sm font-semibold">Correct Code (Left Side - Reference)</label>
+                        <Muted className="mb-2">
+                            This is the CORRECT code shown on the left as a reference.
+                        </Muted>
+                        <div className="flex gap-2 mb-2">
                             <Badge variant="outline">{errorText.split("\n").length} lines</Badge>
                             <Badge variant="outline">{errorText.length} chars</Badge>
                         </div>
-                    </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                        <label className="text-sm font-semibold">Correct Code (Expected Output)</label>
-                        <Muted className="mb-2">
-                            Note: This is the CORRECT code that participants should type. They will be shown buggy code to fix.
-                        </Muted>
                         <textarea
                             value={errorText}
                             onChange={(e) => setErrorText(e.target.value)}
@@ -155,12 +159,37 @@ export function ContentEditor({ onUpdate }: ContentEditorProps) {
                             placeholder="Enter the correct code..."
                         />
                     </div>
-                    <Button
-                        onClick={() => handleSave("error", errorText)}
-                        disabled={loading}
-                    >
-                        {loading ? "Saving..." : "Save Error Correction Code"}
-                    </Button>
+                    <div className="space-y-2">
+                        <label className="text-sm font-semibold">Code with Errors (Right Side - User Fixes This)</label>
+                        <Muted className="mb-2">
+                            This is the BUGGY code shown on the right that users must fix to match the correct code.
+                        </Muted>
+                        <div className="flex gap-2 mb-2">
+                            <Badge variant="outline">{errorCodeText.split("\n").length} lines</Badge>
+                            <Badge variant="outline">{errorCodeText.length} chars</Badge>
+                        </div>
+                        <textarea
+                            value={errorCodeText}
+                            onChange={(e) => setErrorCodeText(e.target.value)}
+                            className="w-full h-64 px-3 py-2 bg-muted-background border border-border rounded-lg text-sm font-mono"
+                            placeholder="Enter the buggy code with errors..."
+                        />
+                    </div>
+                    <div className="flex gap-2">
+                        <Button
+                            onClick={() => handleSave("error", errorText)}
+                            disabled={loading}
+                        >
+                            {loading ? "Saving..." : "Save Correct Code"}
+                        </Button>
+                        <Button
+                            onClick={() => handleSave("errorCode", errorCodeText)}
+                            disabled={loading}
+                            variant="outline"
+                        >
+                            {loading ? "Saving..." : "Save Buggy Code"}
+                        </Button>
+                    </div>
                 </CardContent>
             </Card>
 
