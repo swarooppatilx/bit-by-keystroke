@@ -23,6 +23,13 @@ export function MonkeytypeTyping({
 	const inputRef = useRef<HTMLTextAreaElement>(null);
 	const completedRef = useRef(false);
 
+	// Reset state when text changes (e.g., refresh button in Round 0)
+	useEffect(() => {
+		setTypedText("");
+		setStartTime(null);
+		completedRef.current = false;
+	}, [text]);
+
 	useEffect(() => {
 		if (disabled) return;
 
@@ -54,7 +61,6 @@ export function MonkeytypeTyping({
 
 		// Calculate WPM and accuracy
 		const elapsedMinutes = startTime ? (Date.now() - startTime) / 60000 : 0;
-		const wpm = elapsedMinutes > 0 ? value.length / 5 / elapsedMinutes : 0;
 
 		let correctChars = 0;
 		for (let i = 0; i < value.length && i < text.length; i++) {
@@ -62,6 +68,9 @@ export function MonkeytypeTyping({
 		}
 		const accuracy =
 			value.length > 0 ? (correctChars / value.length) * 100 : 100;
+
+		// WPM is calculated based only on correct characters typed
+		const wpm = elapsedMinutes > 0 ? correctChars / 5 / elapsedMinutes : 0;
 
 		onTypingChange(value, wpm, accuracy);
 
@@ -168,6 +177,7 @@ export function MonkeytypeTyping({
 					ref={inputRef as React.RefObject<HTMLTextAreaElement>}
 					value={typedText}
 					onChange={(e) => handleChange(e.target.value)}
+					onPaste={(e) => e.preventDefault()}
 					className="sr-only"
 					autoComplete="off"
 					autoCorrect="off"

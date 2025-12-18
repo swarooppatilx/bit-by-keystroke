@@ -38,22 +38,39 @@ const gameConfigSchema = new mongoose.Schema<GameConfig>(
                 description: { type: String, required: true },
                 scoringFormula: {
                     wpmWeight: { type: Number, required: true, default: 0.5 },
-                    accuracyWeight: { type: Number, required: true, default: 0.5 },
-                    speedBonusMax: { type: Number, required: true, default: 10 },
+                    accuracyWeight: {
+                        type: Number,
+                        required: true,
+                        default: 0.5,
+                    },
+                    speedBonusMax: {
+                        type: Number,
+                        required: true,
+                        default: 10,
+                    },
                 },
             },
         ],
         copyCasteDisabled: { type: Boolean, required: true, default: true },
-        tabSwitchDisqualification: { type: Boolean, required: true, default: true },
+        tabSwitchDisqualification: {
+            type: Boolean,
+            required: true,
+            default: true,
+        },
         serverSyncInterval: { type: Number, required: true, default: 100 },
         allowNetworkReconnect: { type: Boolean, required: true, default: true },
         memoryOrderMatters: { type: Boolean, required: true, default: false },
-        errorFixingIgnoreWhitespace: { type: Boolean, required: true, default: false },
+        errorFixingIgnoreWhitespace: {
+            type: Boolean,
+            required: true,
+            default: false,
+        },
     },
-    { timestamps: true }
+    { timestamps: true },
 );
 
 // Only one config document should exist
 gameConfigSchema.index({ _id: 1 }, { unique: true });
 
-export default mongoose.models.GameConfig || mongoose.model<GameConfig>("GameConfig", gameConfigSchema);
+export default mongoose.models.GameConfig ||
+    mongoose.model<GameConfig>("GameConfig", gameConfigSchema);

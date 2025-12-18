@@ -7,11 +7,14 @@ import { Muted } from "@/components/ui/typography";
 
 interface CodeEditorProps {
 	initialCode: string;
-	onCodeChange: (code: string, metrics: {
-		wpm: number;
-		accuracy: number;
-		timeElapsed: number;
-	}) => void;
+	onCodeChange: (
+		code: string,
+		metrics: {
+			wpm: number;
+			accuracy: number;
+			timeElapsed: number;
+		}
+	) => void;
 	onComplete: () => void;
 	onManualSubmit?: () => void;
 	disabled?: boolean;
@@ -41,30 +44,34 @@ export function CodeEditor({
 
 	const normalizeWhitespace = (text: string) => {
 		return text
-			.replace(/\r\n/g, '\n') // Normalize line endings
-			.replace(/\t/g, '  ') // Convert tabs to spaces
-			.split('\n')
-			.map(line => line.trim()) // Trim each line
-			.filter(line => line.length > 0) // Remove empty lines
-			.join('\n');
+			.replace(/\r\n/g, "\n") // Normalize line endings
+			.replace(/\t/g, "  ") // Convert tabs to spaces
+			.split("\n")
+			.map((line) => line.trim()) // Trim each line
+			.filter((line) => line.length > 0) // Remove empty lines
+			.join("\n");
 	};
 
 	const calculateMetrics = (currentCode: string) => {
-		const timeElapsed = startTimeRef.current ? (Date.now() - startTimeRef.current) / 1000 : 0;
+		const timeElapsed = startTimeRef.current
+			? (Date.now() - startTimeRef.current) / 1000
+			: 0;
 		const timeInMinutes = timeElapsed / 60;
 
-		// Calculate WPM based on characters typed
-		const charactersTyped = currentCode.length;
-		const words = charactersTyped / 5; // Standard: 5 characters = 1 word
-		const wpm = timeInMinutes > 0 ? Math.round(words / timeInMinutes) : 0;
-
 		// Choose comparison method based on ignoreWhitespace setting
-		const comparisonCurrent = ignoreWhitespace ? normalizeWhitespace(currentCode) : currentCode;
-		const comparisonTarget = ignoreWhitespace ? normalizeWhitespace(targetCode) : targetCode;
+		const comparisonCurrent = ignoreWhitespace
+			? normalizeWhitespace(currentCode)
+			: currentCode;
+		const comparisonTarget = ignoreWhitespace
+			? normalizeWhitespace(targetCode)
+			: targetCode;
 
 		// Calculate accuracy by comparing versions
 		let correctChars = 0;
-		const minLength = Math.min(comparisonCurrent.length, comparisonTarget.length);
+		const minLength = Math.min(
+			comparisonCurrent.length,
+			comparisonTarget.length
+		);
 
 		for (let i = 0; i < minLength; i++) {
 			if (comparisonCurrent[i] === comparisonTarget[i]) {
@@ -72,9 +79,18 @@ export function CodeEditor({
 			}
 		}
 
-		const accuracy = comparisonCurrent.length > 0
-			? Math.round((correctChars / Math.max(comparisonCurrent.length, comparisonTarget.length)) * 100)
-			: 100;
+		const accuracy =
+			comparisonCurrent.length > 0
+				? Math.round(
+						(correctChars /
+							Math.max(comparisonCurrent.length, comparisonTarget.length)) *
+							100
+				  )
+				: 100;
+
+		// Calculate WPM based only on correct characters typed
+		const words = correctChars / 5; // Standard: 5 characters = 1 word
+		const wpm = timeInMinutes > 0 ? Math.round(words / timeInMinutes) : 0;
 
 		return { wpm, accuracy, timeElapsed };
 	};
@@ -118,6 +134,7 @@ export function CodeEditor({
 						ref={textareaRef}
 						value={code}
 						onChange={handleChange}
+						onPaste={(e) => e.preventDefault()}
 						disabled={disabled}
 						className="w-full h-125 p-4 font-mono text-sm bg-background border-0 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
 						spellCheck={false}
@@ -129,7 +146,8 @@ export function CodeEditor({
 			</Card>
 			<div className="flex justify-between items-center px-1">
 				<Muted className="text-xs">
-					Click anywhere to edit • {code.length} / {targetCode.length} characters
+					Click anywhere to edit • {code.length} / {targetCode.length}{" "}
+					characters
 				</Muted>
 				<div className="flex items-center gap-2">
 					{isCodePerfect && !isCompleted && (

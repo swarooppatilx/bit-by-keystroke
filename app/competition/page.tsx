@@ -34,6 +34,7 @@ interface ServerTimeResponse {
 	timeRemainingInRound: number;
 	totalRounds: number;
 	message?: string;
+	isWaitingPhase?: boolean;
 }
 
 interface RoundState {
@@ -48,12 +49,17 @@ interface RoundState {
 	isCompleted: boolean;
 	submittedAt?: number;
 	timerExpired?: boolean;
+	timeTaken?: number;
+	submissionStatus?: "idle" | "submitting" | "success" | "error";
 }
 
 export default function CompetitionPage() {
 	const router = useRouter();
 	const [currentRound, setCurrentRound] = useState<Round>(0);
 	const [serverTimeRemaining, setServerTimeRemaining] = useState(0);
+	const [localTimeRemaining, setLocalTimeRemaining] = useState(0);
+	const [serverUnixTime, setServerUnixTime] = useState(0);
+	const [isWaitingPhase, setIsWaitingPhase] = useState(false);
 	const lastSyncedRoundRef = useRef<Round>(0);
 	const [competitionState, setCompetitionState] = useState<{
 		active: boolean;
@@ -68,7 +74,8 @@ export default function CompetitionPage() {
 	});
 	const [gameConfig, setGameConfig] = useState<GameConfig | null>(null);
 	const [memoryOrderMatters, setMemoryOrderMatters] = useState(false);
-	const [errorFixingIgnoreWhitespace, setErrorFixingIgnoreWhitespace] = useState(false);
+	const [errorFixingIgnoreWhitespace, setErrorFixingIgnoreWhitespace] =
+		useState(false);
 	const [roundDurations, setRoundDurations] = useState<Record<Round, number>>({
 		0: 15 * 60 * 1000,
 		1: 15 * 60 * 1000,
@@ -172,6 +179,31 @@ export default function CompetitionPage() {
 
 			// Update server time remaining
 			setServerTimeRemaining(data.timeRemainingInRound);
+			setLocalTimeRemaining(data.timeRemainingInRound);
+			setServerUnixTime(data.unix);
+
+			// Handle waiting phase transitions - auto-show/hide intro dialog
+			const wasWaitingPhase = isWaitingPhase;
+			const nowWaitingPhase = data.isWaitingPhase || false;
+			setIsWaitingPhase(nowWaitingPhase);
+
+			// Automatically show intro when waiting phase starts
+			if (!wasWaitingPhase && nowWaitingPhase) {
+				// Refresh game config to get latest instructions
+				fetchGameConfig();
+				setRoundStates((prev) => ({
+					...prev,
+					[currentRound]: { ...prev[currentRound], showIntro: true },
+				}));
+			}
+
+			// Automatically close intro when waiting phase ends
+			if (wasWaitingPhase && !nowWaitingPhase) {
+				setRoundStates((prev) => ({
+					...prev,
+					[currentRound]: { ...prev[currentRound], showIntro: false },
+				}));
+			}
 		} catch (error) {
 			console.error("Failed to sync server time:", error);
 		}
@@ -218,7 +250,9 @@ export default function CompetitionPage() {
 			setRoundNames(names);
 			setRoundDescriptions(descriptions);
 			setMemoryOrderMatters(config.memoryOrderMatters || false);
-			setErrorFixingIgnoreWhitespace(config.errorFixingIgnoreWhitespace || false);
+			setErrorFixingIgnoreWhitespace(
+				config.errorFixingIgnoreWhitespace || false
+			);
 		} catch (error) {
 			console.error("Failed to fetch game config:", error);
 		}
@@ -228,11 +262,32 @@ export default function CompetitionPage() {
 		fetchGameConfig();
 		syncServerTime();
 
-		// Sync server time frequently
-		const interval = setInterval(syncServerTime, 1000);
+		// Sync server time every 10 seconds
+		const interval = setInterval(syncServerTime, 10000);
 		return () => clearInterval(interval);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
+
+	// Local countdown timer for smooth UI updates
+	useEffect(() => {
+		const interval = setInterval(() => {
+			setLocalTimeRemaining((prev) => {
+				const newTime = Math.max(0, prev - 1000);
+
+				// Automatically end waiting phase when countdown reaches 0
+				if (isWaitingPhase && prev > 0 && newTime === 0) {
+					setIsWaitingPhase(false);
+					setRoundStates((prevStates) => ({
+						...prevStates,
+						[currentRound]: { ...prevStates[currentRound], showIntro: false },
+					}));
+				}
+
+				return newTime;
+			});
+		}, 1000);
+		return () => clearInterval(interval);
+	}, [isWaitingPhase, currentRound]);
 
 	const fetchRoundAsset = async (round: Round) => {
 		try {
@@ -240,16 +295,18 @@ export default function CompetitionPage() {
 				round === 0
 					? "boot"
 					: round === 1
-						? "code"
-						: round === 2
-							? "error"
-							: "memory";
+					? "code"
+					: round === 2
+					? "error"
+					: "memory";
 			const res = await fetch(`/api/competition/assets?type=${assetType}`);
 			const data = await res.json();
 
 			// For round 2, we need both correct code and buggy code
 			if (round === 2) {
-				const errorCodeRes = await fetch(`/api/competition/assets?type=errorCode`);
+				const errorCodeRes = await fetch(
+					`/api/competition/assets?type=errorCode`
+				);
 				const errorCodeData = await errorCodeRes.json();
 
 				setRoundStates((prev) => ({
@@ -345,11 +402,13 @@ export default function CompetitionPage() {
 
 	const handleTypingChange = (
 		typedTextOrCode: string,
-		wpmOrMetrics: number | { wpm: number; accuracy: number; timeElapsed: number },
+		wpmOrMetrics:
+			| number
+			| { wpm: number; accuracy: number; timeElapsed: number },
 		accuracy?: number
 	) => {
 		// Handle CodeEditor callback (Round 2)
-		if (typeof wpmOrMetrics === 'object') {
+		if (typeof wpmOrMetrics === "object") {
 			setRoundStates((prev) => ({
 				...prev,
 				[currentRound]: {
@@ -357,6 +416,7 @@ export default function CompetitionPage() {
 					typedText: typedTextOrCode,
 					wpm: wpmOrMetrics.wpm,
 					accuracy: wpmOrMetrics.accuracy,
+					timeTaken: wpmOrMetrics.timeElapsed,
 				},
 			}));
 		} else {
@@ -393,31 +453,28 @@ export default function CompetitionPage() {
 	const handleTypingComplete = async () => {
 		const state = roundStates[currentRound];
 
-		// Allow Round 0 (warmup) to be retried - don't lock it
+		// For Round 0 (warmup), just mark as completed but don't reset
+		// User can use refresh button to try again
 		if (currentRound === 0) {
-			// Reset for another attempt
 			setRoundStates((prev) => ({
 				...prev,
 				[currentRound]: {
 					...prev[currentRound],
-					typedText: "",
-					wpm: 0,
-					accuracy: 0,
+					isCompleted: true,
 				},
 			}));
 			return;
 		}
 
 		// Prevent multiple submissions for other rounds
-		if (state.isCompleted) return;
+		if (state.isCompleted || state.submissionStatus === "submitting") return;
 
-		// Mark as completed
+		// Mark as submitting
 		setRoundStates((prev) => ({
 			...prev,
 			[currentRound]: {
 				...prev[currentRound],
-				isCompleted: true,
-				submittedAt: Date.now(),
+				submissionStatus: "submitting",
 			},
 		}));
 
@@ -439,10 +496,52 @@ export default function CompetitionPage() {
 				if (!response.ok) {
 					throw new Error("Submission failed");
 				}
+
+				// Mark as completed only after successful submission
+				setRoundStates((prev) => ({
+					...prev,
+					[currentRound]: {
+						...prev[currentRound],
+						isCompleted: true,
+						submittedAt: Date.now(),
+						submissionStatus: "success",
+					},
+				}));
 			} catch (error) {
 				console.error("Failed to submit score:", error);
-				// Optionally show error to user
+				// Mark as error so user can retry
+				setRoundStates((prev) => ({
+					...prev,
+					[currentRound]: {
+						...prev[currentRound],
+						submissionStatus: "error",
+					},
+				}));
 			}
+		}
+	};
+
+	const handleRefreshRound0 = async () => {
+		// Fetch a new random boot text
+		try {
+			const res = await fetch("/api/competition/assets?type=boot");
+			const data = await res.json();
+
+			setRoundStates((prev) => ({
+				...prev,
+				0: {
+					...prev[0],
+					typedText: "",
+					wpm: 0,
+					accuracy: 0,
+					isCompleted: false,
+					originalText: Array.isArray(data.asset)
+						? data.asset.join("\n")
+						: data.asset,
+				},
+			}));
+		} catch (error) {
+			console.error("Failed to fetch new boot text:", error);
 		}
 	};
 
@@ -458,10 +557,14 @@ export default function CompetitionPage() {
 			},
 		}));
 
-		// Submit if not already completed (for when timer runs out)
-		if (!state.isCompleted && round > 0) {
+		// Submit if not already completed or submitting (for when timer runs out)
+		if (
+			!state.isCompleted &&
+			state.submissionStatus !== "submitting" &&
+			round > 0
+		) {
 			try {
-				await fetch("/api/competition/submit", {
+				const response = await fetch("/api/competition/submit", {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
 					body: JSON.stringify({
@@ -472,6 +575,16 @@ export default function CompetitionPage() {
 						roundDuration: roundDurations[round],
 					}),
 				});
+				if (response.ok) {
+					setRoundStates((prev) => ({
+						...prev,
+						[round]: {
+							...prev[round],
+							isCompleted: true,
+							submissionStatus: "success",
+						},
+					}));
+				}
 			} catch (error) {
 				console.error("Submission error:", error);
 			}
@@ -548,12 +661,15 @@ export default function CompetitionPage() {
 		<div className="min-h-screen bg-background">
 			<Dialog
 				open={state.showIntro}
-				onOpenChange={() =>
-					setRoundStates((prev) => ({
-						...prev,
-						[currentRound]: { ...prev[currentRound], showIntro: false },
-					}))
-				}
+				onOpenChange={(open) => {
+					// Only allow closing if not in waiting phase
+					if (!isWaitingPhase && !open) {
+						setRoundStates((prev) => ({
+							...prev,
+							[currentRound]: { ...prev[currentRound], showIntro: false },
+						}));
+					}
+				}}
 			>
 				<DialogContent>
 					<DialogHeader>
@@ -562,6 +678,27 @@ export default function CompetitionPage() {
 								Round {currentRound}: {roundNames[currentRound]}
 							</DialogTitle>
 							<Badge variant="outline">Round {currentRound + 1}/4</Badge>
+							{isWaitingPhase && (
+								<Badge
+									variant="outline"
+									className="bg-blue-50 border-blue-600 text-blue-700 dark:bg-blue-950 dark:text-blue-400"
+								>
+									<svg
+										className="w-4 h-4 mr-1"
+										fill="none"
+										stroke="currentColor"
+										viewBox="0 0 24 24"
+									>
+										<path
+											strokeLinecap="round"
+											strokeLinejoin="round"
+											strokeWidth={2}
+											d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+										/>
+									</svg>
+									{Math.ceil(localTimeRemaining / 1000)}s
+								</Badge>
+							)}
 						</div>
 					</DialogHeader>
 					<div className="space-y-4">
@@ -585,29 +722,41 @@ export default function CompetitionPage() {
 									</Muted>
 									{gameConfig.roundConfigs[currentRound]?.scoringFormula
 										.speedBonusMax > 0 && (
-											<Muted className="text-xs">
-												Speed bonus: up to{" "}
-												{
-													gameConfig.roundConfigs[currentRound]?.scoringFormula
-														.speedBonusMax
-												}
-												% for completing early
-											</Muted>
-										)}
+										<Muted className="text-xs">
+											Speed bonus: up to{" "}
+											{
+												gameConfig.roundConfigs[currentRound]?.scoringFormula
+													.speedBonusMax
+											}
+											% for completing early
+										</Muted>
+									)}
 								</div>
 							)}
 						</div>
-						<Button
-							onClick={() =>
-								setRoundStates((prev) => ({
-									...prev,
-									[currentRound]: { ...prev[currentRound], showIntro: false },
-								}))
-							}
-							className="w-full"
-						>
-							Start Round {currentRound}
-						</Button>
+						{isWaitingPhase ? (
+							<div className="text-center space-y-2">
+								<P className="text-sm text-muted-foreground">
+									Please read the instructions carefully.
+								</P>
+								<P className="text-sm font-semibold">
+									Round will start automatically in{" "}
+									{Math.ceil(localTimeRemaining / 1000)} seconds
+								</P>
+							</div>
+						) : (
+							<Button
+								onClick={() =>
+									setRoundStates((prev) => ({
+										...prev,
+										[currentRound]: { ...prev[currentRound], showIntro: false },
+									}))
+								}
+								className="w-full"
+							>
+								Start Round {currentRound}
+							</Button>
+						)}
 					</div>
 				</DialogContent>
 			</Dialog>
@@ -671,214 +820,145 @@ export default function CompetitionPage() {
 					<Progress value={(currentRound + 1) * 25} className="h-2" />
 				</div>
 				<Separator />
-				<div className="grid grid-cols-2 gap-4">
-					<Card>
-						<CardContent className="p-4 space-y-1">
-							<div className="flex justify-between items-center">
-								<Muted>WPM</Muted>
-								<Badge variant={state.wpm > 40 ? "outline" : "default"}>
-									{state.wpm > 40 ? "Good" : "Keep going"}
-								</Badge>
-							</div>
-							<p className="text-2xl font-mono font-semibold">
-								{Math.round(state.wpm)}
-							</p>
-						</CardContent>
-					</Card>
-					<Card>
-						<CardContent className="p-4 space-y-1">
-							<div className="flex justify-between items-center">
-								<Muted>Accuracy</Muted>
-								<Badge variant={state.accuracy > 90 ? "outline" : "default"}>
-									{state.accuracy > 90 ? "Excellent" : "Focus"}
-								</Badge>
-							</div>
-							<p className="text-2xl font-mono font-semibold">
-								{Math.round(state.accuracy)}%
-							</p>
-							<Progress value={state.accuracy} className="h-1" />
-						</CardContent>
-					</Card>
-				</div>
-				{/* Timer with Progress */}
-				<Card>
-					<CardContent className="p-4">
-						<RoundTimer
-							key={`timer-${currentRound}-${roundDurations[currentRound]}`}
-							serverTimeRemaining={serverTimeRemaining}
-							durationMs={roundDurations[currentRound]}
-							onTimeUpdate={(remaining) =>
-								updateRoundMetrics(currentRound, remaining)
-							}
-							onComplete={() => handleRoundComplete(currentRound)}
-						/>
-					</CardContent>
-				</Card>
-				{(currentRound === 0 || currentRound === 1) &&
-					state.originalText && (
-						<>
-							{state.isCompleted && currentRound === 1 && (
-								<Card>
-									<CardContent className="p-4">
-										<div className="flex items-center justify-between">
-											<div className="flex items-center gap-2">
-												<Badge
-													variant="outline"
-													className="bg-green-50 border-green-600 text-green-700 dark:bg-green-950 dark:text-green-400"
-												>
-													<svg
-														className="w-4 h-4 mr-1"
-														fill="none"
-														stroke="currentColor"
-														viewBox="0 0 24 24"
-													>
-														<path
-															strokeLinecap="round"
-															strokeLinejoin="round"
-															strokeWidth={2}
-															d="M5 13l4 4L19 7"
-														/>
-													</svg>
-													Round Completed
-												</Badge>
-												<Muted className="text-sm">
-													Your score has been submitted
-												</Muted>
-											</div>
-											<Muted className="text-xs">
-												Waiting for round to end...
-											</Muted>
-										</div>
-									</CardContent>
-								</Card>
-							)}
-							<MonkeytypeTyping
-								text={state.originalText.replace("-", "\u2011")}
-								onTypingChange={handleTypingChange}
-								onComplete={handleTypingComplete}
-								disabled={!competitionState.active || (currentRound === 1 && state.isCompleted)}
-							/>
-						</>
-					)}
-				{currentRound === 2 && state.originalText && state.correctText && (
+				{!isWaitingPhase && (
 					<>
-						{state.isCompleted && (
+						<div className="grid grid-cols-2 gap-4">
 							<Card>
-								<CardContent className="p-4">
-									<div className="flex items-center justify-between">
-										<div className="flex items-center gap-2">
-											<Badge
-												variant="outline"
-												className="bg-green-50 border-green-600 text-green-700 dark:bg-green-950 dark:text-green-400"
-											>
-												<svg
-													className="w-4 h-4 mr-1"
-													fill="none"
-													stroke="currentColor"
-													viewBox="0 0 24 24"
-												>
-													<path
-														strokeLinecap="round"
-														strokeLinejoin="round"
-														strokeWidth={2}
-														d="M5 13l4 4L19 7"
-													/>
-												</svg>
-												Round Completed
+								<CardContent className="p-4 space-y-1">
+									<div className="flex justify-between items-center">
+										<Muted>{currentRound === 2 ? "Time Taken" : "WPM"}</Muted>
+										{currentRound === 2 ? (
+											<Badge variant="outline">seconds</Badge>
+										) : (
+											<Badge variant={state.wpm > 40 ? "outline" : "default"}>
+												{state.wpm > 40 ? "Good" : "Keep going"}
 											</Badge>
-											<Muted className="text-sm">
-												Your score has been submitted
-											</Muted>
-										</div>
-										<Muted className="text-xs">
-											Waiting for round to end...
-										</Muted>
+										)}
 									</div>
+									<p className="text-2xl font-mono font-semibold">
+										{currentRound === 2
+											? Math.round(state.timeTaken || 0)
+											: Math.round(state.wpm)}
+									</p>
 								</CardContent>
 							</Card>
-						)}
+							<Card>
+								<CardContent className="p-4 space-y-1">
+									<div className="flex justify-between items-center">
+										<Muted>Accuracy</Muted>
+										<Badge
+											variant={state.accuracy > 90 ? "outline" : "default"}
+										>
+											{state.accuracy > 90 ? "Excellent" : "Focus"}
+										</Badge>
+									</div>
+									<p className="text-2xl font-mono font-semibold">
+										{Math.round(state.accuracy)}%
+									</p>
+									<Progress value={state.accuracy} className="h-1" />
+								</CardContent>
+							</Card>
+						</div>
+						{/* Timer with Progress */}
 						<Card>
-							<CardContent className="p-4 space-y-2">
-								<div className="flex items-center justify-between">
-									<Muted className="text-sm font-semibold">Error Fixing Challenge</Muted>
-									<Badge variant="outline" className="text-xs">
-										Fix the code on the right to match the left
-									</Badge>
-								</div>
+							<CardContent className="p-4">
+								<RoundTimer
+									key={`timer-${currentRound}-${roundDurations[currentRound]}`}
+									serverTimeRemaining={serverTimeRemaining}
+									durationMs={roundDurations[currentRound]}
+									onTimeUpdate={(remaining) =>
+										updateRoundMetrics(currentRound, remaining)
+									}
+									onComplete={() => handleRoundComplete(currentRound)}
+								/>
 							</CardContent>
 						</Card>
-						<SplitView
-							left={
-								<div className="space-y-2">
-									<div className="flex items-center justify-between mb-4">
-										<Muted className="text-sm font-semibold">Correct Code</Muted>
-										<Badge variant="outline" className="bg-green-50 text-green-700 border-green-600 dark:bg-green-950 dark:text-green-400">
-											Reference
-										</Badge>
-									</div>
-									<pre className="font-mono text-sm whitespace-pre-wrap break-all select-none">
-										{state.correctText}
-									</pre>
-								</div>
-							}
-							right={
-								<div className="space-y-2">
-									<div className="flex items-center justify-between mb-4">
-										<Muted className="text-sm font-semibold">Fix This Code</Muted>
-										<Badge variant="outline" className="bg-red-50 text-red-700 border-red-600 dark:bg-red-950 dark:text-red-400">
-											Has Errors
-										</Badge>
-									</div>
-									<CodeEditor
-										initialCode={state.originalText}
-										targetCode={state.correctText}
-										onCodeChange={handleTypingChange}
+						{(currentRound === 0 || currentRound === 1) &&
+							state.originalText && (
+								<>
+									{state.isCompleted && currentRound === 1 && (
+										<Card>
+											<CardContent className="p-4">
+												<div className="flex items-center justify-between">
+													<div className="flex items-center gap-2">
+														<Badge
+															variant="outline"
+															className="bg-green-50 border-green-600 text-green-700 dark:bg-green-950 dark:text-green-400"
+														>
+															<svg
+																className="w-4 h-4 mr-1"
+																fill="none"
+																stroke="currentColor"
+																viewBox="0 0 24 24"
+															>
+																<path
+																	strokeLinecap="round"
+																	strokeLinejoin="round"
+																	strokeWidth={2}
+																	d="M5 13l4 4L19 7"
+																/>
+															</svg>
+															Round Completed
+														</Badge>
+														<Muted className="text-sm">
+															Your score has been submitted
+														</Muted>
+													</div>
+													<Muted className="text-xs">
+														Waiting for round to end...
+													</Muted>
+												</div>
+											</CardContent>
+										</Card>
+									)}
+									<MonkeytypeTyping
+										key={`monkeytype-${currentRound}-${state.originalText.slice(
+											0,
+											20
+										)}`}
+										text={state.originalText.replace("-", "\u2011")}
+										onTypingChange={handleTypingChange}
 										onComplete={handleTypingComplete}
-										onManualSubmit={handleTypingComplete}
-										disabled={!competitionState.active || state.isCompleted}
-										ignoreWhitespace={errorFixingIgnoreWhitespace}
+										disabled={
+											!competitionState.active ||
+											(currentRound === 1 && state.isCompleted)
+										}
 									/>
-								</div>
-							}
-						/>
-					</>
-				)}
-				{currentRound === 3 && (
-					<div className="space-y-6">
-						{state.memoryPhase === "memorizing" && (
-							<Card>
-								<CardContent className="p-8">
-									<div className="flex justify-between items-center mb-6">
-										<P className="text-center">
-											Memorize these words (30 seconds)
-										</P>
-										<Button
-											variant="outline"
-											size="sm"
-											onClick={() =>
-												setRoundStates((prev) => ({
-													...prev,
-													3: { ...prev[3], memoryPhase: "typing" },
-												}))
-											}
-										>
-											Skip to Typing
-										</Button>
-									</div>
-									<div className="grid grid-cols-4 md:grid-cols-6 gap-4 select-none">
-										{state.originalText.split("\n").map((word, idx) => (
-											<div
-												key={idx}
-												className="bg-muted-background p-4 rounded-lg text-center font-semibold pointer-events-none"
-											>
-												{word}
-											</div>
-										))}
-									</div>
-								</CardContent>
-							</Card>
-						)}
-						{state.memoryPhase === "typing" && state.originalText && (
+									{currentRound === 0 && (
+										<Card>
+											<CardContent className="p-4">
+												<div className="flex items-center justify-between">
+													<Muted className="text-sm">
+														Warmup round - practice as many times as you like
+													</Muted>
+													<Button
+														onClick={handleRefreshRound0}
+														variant="outline"
+														size="sm"
+														disabled={!competitionState.active}
+													>
+														<svg
+															className="w-4 h-4 mr-2"
+															fill="none"
+															stroke="currentColor"
+															viewBox="0 0 24 24"
+														>
+															<path
+																strokeLinecap="round"
+																strokeLinejoin="round"
+																strokeWidth={2}
+																d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+															/>
+														</svg>
+														Try Another Paragraph
+													</Button>
+												</div>
+											</CardContent>
+										</Card>
+									)}
+								</>
+							)}
+						{currentRound === 2 && state.originalText && state.correctText && (
 							<>
 								{state.isCompleted && (
 									<Card>
@@ -902,7 +982,7 @@ export default function CompetitionPage() {
 																d="M5 13l4 4L19 7"
 															/>
 														</svg>
-														All Words Found!
+														Round Completed
 													</Badge>
 													<Muted className="text-sm">
 														Your score has been submitted
@@ -915,17 +995,162 @@ export default function CompetitionPage() {
 										</CardContent>
 									</Card>
 								)}
-								<MemoryType
-									wordList={state.originalText.split("\n")}
-									onTypingChange={handleMemoryTypingChange}
-									onComplete={handleTypingComplete}
-									disabled={!competitionState.active || state.isCompleted}
-									orderMatters={memoryOrderMatters}
-									forceComplete={state.timerExpired}
+								<Card>
+									<CardContent className="p-4 space-y-2">
+										<div className="flex items-center justify-between">
+											<Muted className="text-sm font-semibold">
+												Error Fixing Challenge
+											</Muted>
+											<Badge variant="outline" className="text-xs">
+												Fix the code on the right to match the left
+											</Badge>
+										</div>
+									</CardContent>
+								</Card>
+								<SplitView
+									left={
+										<div className="space-y-2">
+											<div className="flex items-center justify-between mb-4">
+												<Muted className="text-sm font-semibold">
+													Correct Code
+												</Muted>
+												<Badge
+													variant="outline"
+													className="bg-green-50 text-green-700 border-green-600 dark:bg-green-950 dark:text-green-400"
+												>
+													Reference
+												</Badge>
+											</div>
+											<pre className="font-mono text-sm whitespace-pre-wrap break-all select-none">
+												{state.correctText}
+											</pre>
+										</div>
+									}
+									right={
+										<div className="space-y-2">
+											<div className="flex items-center justify-between mb-4">
+												<Muted className="text-sm font-semibold">
+													Fix This Code
+												</Muted>
+												<Badge
+													variant="outline"
+													className="bg-red-50 text-red-700 border-red-600 dark:bg-red-950 dark:text-red-400"
+												>
+													Has Errors
+												</Badge>
+											</div>
+											<CodeEditor
+												initialCode={state.originalText}
+												targetCode={state.correctText}
+												onCodeChange={handleTypingChange}
+												onComplete={handleTypingComplete}
+												onManualSubmit={handleTypingComplete}
+												disabled={!competitionState.active || state.isCompleted}
+												ignoreWhitespace={errorFixingIgnoreWhitespace}
+											/>
+										</div>
+									}
 								/>
 							</>
 						)}
-					</div>
+						{currentRound === 3 && (
+							<div className="space-y-6">
+								{state.memoryPhase === "memorizing" && (
+									<Card>
+										<CardContent className="p-8">
+											<div className="flex justify-between items-center mb-6">
+												<P className="text-center">
+													Memorize these words (30 seconds)
+												</P>
+												<Button
+													variant="outline"
+													size="sm"
+													onClick={() =>
+														setRoundStates((prev) => ({
+															...prev,
+															3: { ...prev[3], memoryPhase: "typing" },
+														}))
+													}
+												>
+													Skip to Typing
+												</Button>
+											</div>
+											<div className="grid grid-cols-4 md:grid-cols-6 gap-4 select-none">
+												{state.originalText.split("\n").map((word, idx) => (
+													<div
+														key={idx}
+														className="bg-muted-background p-4 rounded-lg text-center font-semibold pointer-events-none"
+													>
+														{word}
+													</div>
+												))}
+											</div>
+										</CardContent>
+									</Card>
+								)}
+								{state.originalText && (
+									<>
+										{state.isCompleted && state.memoryPhase === "typing" && (
+											<Card>
+												<CardContent className="p-4">
+													<div className="flex items-center justify-between">
+														<div className="flex items-center gap-2">
+															<Badge
+																variant="outline"
+																className="bg-green-50 border-green-600 text-green-700 dark:bg-green-950 dark:text-green-400"
+															>
+																<svg
+																	className="w-4 h-4 mr-1"
+																	fill="none"
+																	stroke="currentColor"
+																	viewBox="0 0 24 24"
+																>
+																	<path
+																		strokeLinecap="round"
+																		strokeLinejoin="round"
+																		strokeWidth={2}
+																		d="M5 13l4 4L19 7"
+																	/>
+																</svg>
+																All Words Found!
+															</Badge>
+															<Muted className="text-sm">
+																Your score has been submitted
+															</Muted>
+														</div>
+														<Muted className="text-xs">
+															Waiting for round to end...
+														</Muted>
+													</div>
+												</CardContent>
+											</Card>
+										)}
+										<div
+											style={{
+												display:
+													state.memoryPhase === "typing" ? "block" : "none",
+											}}
+										>
+											<MemoryType
+												key="memory-type-round-3"
+												wordList={state.originalText.split("\n")}
+												onTypingChange={handleMemoryTypingChange}
+												onComplete={handleTypingComplete}
+												disabled={
+													state.memoryPhase === "memorizing" ||
+													!competitionState.active ||
+													state.isCompleted
+												}
+												orderMatters={memoryOrderMatters}
+												forceComplete={state.timerExpired}
+												serverTime={serverUnixTime}
+											/>
+										</div>
+									</>
+								)}
+							</div>
+						)}
+					</>
 				)}
 			</div>
 		</div>

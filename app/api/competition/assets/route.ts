@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const ASSETS = {
-  boot: "Press any key to get started. This is your warm-up round. Familiarize yourself with the keyboard and typing speed tracking.",
+  boot:
+    "Press any key to get started. This is your warm-up round. Familiarize yourself with the keyboard and typing speed tracking.",
   code: `function fibonacci(n) {
   if (n <= 1) return n;
   return fibonacci(n - 1) + fibonacci(n - 2);
@@ -64,7 +65,9 @@ function findMax(arr) {
 export async function GET(req: NextRequest) {
   const type = req.nextUrl.searchParams.get("type");
 
-  if (!type || !["boot", "code", "error", "errorCode", "memory"].includes(type)) {
+  if (
+    !type || !["boot", "code", "error", "errorCode", "memory"].includes(type)
+  ) {
     return NextResponse.json({ error: "Invalid asset type" }, { status: 400 });
   }
 
@@ -79,8 +82,12 @@ export async function PUT(req: NextRequest) {
     const body = await req.json();
     const { type, asset } = body;
 
-    if (!type || !["boot", "code", "error", "errorCode", "memory"].includes(type)) {
-      return NextResponse.json({ error: "Invalid asset type" }, { status: 400 });
+    if (
+      !type || !["boot", "code", "error", "errorCode", "memory"].includes(type)
+    ) {
+      return NextResponse.json({ error: "Invalid asset type" }, {
+        status: 400,
+      });
     }
 
     // Update the in-memory assets (in production, this should update a database)
@@ -93,6 +100,8 @@ export async function PUT(req: NextRequest) {
     });
   } catch (error) {
     console.error("Failed to update asset:", error);
-    return NextResponse.json({ error: "Failed to update asset" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to update asset" }, {
+      status: 500,
+    });
   }
 }

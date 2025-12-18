@@ -176,8 +176,9 @@ export function GeneralSettings(props: GeneralSettingsProps) {
 							</span>
 						</label>
 						<Muted className="text-xs">
-							When enabled, minor whitespace differences (spaces, tabs, line breaks) won&apos;t affect accuracy.
-							When disabled, code must match exactly including all whitespace.
+							When enabled, minor whitespace differences (spaces, tabs, line
+							breaks) won&apos;t affect accuracy. When disabled, code must match
+							exactly including all whitespace.
 						</Muted>
 					</div>
 				</div>
@@ -194,13 +195,11 @@ export function GeneralSettings(props: GeneralSettingsProps) {
 								}
 								className="rounded"
 							/>
-							<span className="text-sm font-semibold">
-								Word Order Matters
-							</span>
+							<span className="text-sm font-semibold">Word Order Matters</span>
 						</label>
 						<Muted className="text-xs">
-							When enabled, users must recall words in the exact order they were shown. 
-							Affects accuracy scoring and completion requirements.
+							When enabled, users must recall words in the exact order they were
+							shown. Affects accuracy scoring and completion requirements.
 						</Muted>
 					</div>
 				</div>
