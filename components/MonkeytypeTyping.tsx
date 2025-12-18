@@ -77,7 +77,7 @@ export function MonkeytypeTyping({
 		let currentLine = 0;
 
 		text.split("").forEach((char, index) => {
-			let colorClass = "text-muted-foreground"; // Untyped
+			let colorClass = "text-[hsl(var(--typing-untyped))]"; // Untyped
 			let bgClass = "";
 			let displayChar = char;
 
@@ -86,15 +86,15 @@ export function MonkeytypeTyping({
 					typedText[index] === char ||
 					(typedText[index] == "-" && char == "\u2011")
 				) {
-					colorClass = "text-success font-semibold"; // Correct - green
+					colorClass = "text-[hsl(var(--typing-correct))] font-semibold"; // Correct - green
 				} else {
-					colorClass = "text-destructive font-semibold"; // Error - red
-					bgClass = "bg-destructive/20";
+					colorClass = "text-[hsl(var(--typing-incorrect))] font-semibold"; // Error - red
+					bgClass = "bg-[hsl(var(--typing-incorrect))]/20";
 					displayChar = typedText[index]; // Show what was actually typed
 				}
 			} else if (index === typedText.length) {
 				// Current character to be typed - add cursor
-				bgClass = "bg-accent/30";
+				bgClass = "bg-[hsl(var(--typing-cursor))]/30";
 			}
 
 			// Handle special characters for display

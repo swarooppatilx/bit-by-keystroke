@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { H2, H3, P, Muted } from "@/components/ui/typography";
 import { ServerTimer } from "@/components/ServerTimer";
+import { LoadingScreen, Spinner } from "@/components/ui/spinner";
 import Logo from "@/components/ui/Logo";
 import AcmLogo from "@/components/ui/AcmLogo";
 import { GameConfig } from "@/models/Admin";
@@ -31,8 +32,9 @@ interface ServerTimeResponse {
 
 export default function Home() {
 	const router = useRouter();
-	const [time, setTime] = useState<string>("Loading...");
-	const [showRulebook, setShowRulebook] = useState(true);
+	const [mounted, setMounted] = useState(false);
+	const [time, setTime] = useState<string>("--:--:--");
+	const [showRulebook, setShowRulebook] = useState(false);
 	const [canStartCompetition, setCanStartCompetition] = useState(false);
 	const [competitionState, setCompetitionState] = useState<{
 		active: boolean;
@@ -48,20 +50,7 @@ export default function Home() {
 		endTime: 0,
 	});
 	const [gameConfig, setGameConfig] = useState<GameConfig | null>(null);
-
-	// Initialize user from localStorage synchronously to avoid setState in effect
-	const [user] = useState<{ id: string; name: string; prn: string } | null>(
-		() => {
-			if (typeof window === "undefined") return null;
-
-			try {
-				const userData = localStorage.getItem("user");
-				return userData ? JSON.parse(userData) : null;
-			} catch {
-				return null;
-			}
-		}
-	);
+	const [user, setUser] = useState<{ id: string; name: string; prn: string } | null>(null);
 
 	// Fetch game configuration
 	const fetchGameConfig = async () => {
@@ -97,11 +86,29 @@ export default function Home() {
 	};
 
 	useEffect(() => {
-		// Redirect if not authenticated
-		if (!user) {
+		// Load user from localStorage after mount to avoid hydration mismatch
+		setMounted(true);
+
+		try {
+			const userData = localStorage.getItem("user");
+			if (userData) {
+				setUser(JSON.parse(userData));
+			} else {
+				router.push("/login");
+				return;
+			}
+		} catch {
 			router.push("/login");
 			return;
 		}
+
+		// Show rulebook after user is loaded
+		setShowRulebook(true);
+	}, [router]);
+
+	useEffect(() => {
+		// Only fetch config and sync time after user is loaded
+		if (!user) return;
 
 		fetchGameConfig();
 		syncServerTime();
@@ -109,7 +116,7 @@ export default function Home() {
 		// Poll server time every second
 		const interval = setInterval(syncServerTime, 1000);
 		return () => clearInterval(interval);
-	}, [user, router]);
+	}, [user]);
 
 	const handleTimeUpdate = (serverTime: number) => {
 		const hour = new Date(serverTime).getHours();
@@ -135,6 +142,11 @@ export default function Home() {
 		localStorage.removeItem("user");
 		router.push("/login");
 	};
+
+	// Prevent hydration mismatch by not rendering until mounted
+	if (!mounted) {
+		return <LoadingScreen />;
+	}
 
 	const getRulebookContent = () => {
 		if (!gameConfig) {

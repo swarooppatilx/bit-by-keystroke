@@ -10,10 +10,13 @@ interface ServerTimerProps {
 }
 
 export function ServerTimer({ onTimeUpdate, className }: ServerTimerProps) {
-    const [time, setTime] = useState<string>("Loading...");
+    const [time, setTime] = useState<string>("");
     const [offset, setOffset] = useState<number>(0);
+    const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
+        setMounted(true);
+
         async function syncTime() {
             try {
                 const res = await fetch("/api/time");
@@ -37,9 +40,17 @@ export function ServerTimer({ onTimeUpdate, className }: ServerTimerProps) {
         return () => clearInterval(interval);
     }, [onTimeUpdate, offset]);
 
+    if (!mounted) {
+        return (
+            <Badge variant="secondary" className={cn("font-mono text-base", className)}>
+                --:--:--
+            </Badge>
+        );
+    }
+
     return (
         <Badge variant="secondary" className={cn("font-mono text-base", className)}>
-            {time}
+            {time || "--:--:--"}
         </Badge>
     );
 }

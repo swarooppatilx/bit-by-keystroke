@@ -24,6 +24,13 @@
   --primary-foreground: 0 0% 98%;
   --secondary: 0 0% 96%;
   --secondary-foreground: 0 0% 9%;
+
+  /* Typing area colors */
+  --typing-correct: 142 76% 36%;
+  --typing-incorrect: 0 72% 51%;
+  --typing-cursor: 220 85% 50%;
+  --typing-hint: 45 93% 47%;
+  --typing-untyped: 0 0% 70%;
 }
 
 .dark {
@@ -49,6 +56,13 @@
   --primary-foreground: 0 0% 9%;
   --secondary: 0 0% 15%;
   --secondary-foreground: 0 0% 98%;
+
+  /* Typing area colors - dark mode */
+  --typing-correct: 142 70% 50%;
+  --typing-incorrect: 0 72% 60%;
+  --typing-cursor: 220 75% 65%;
+  --typing-hint: 45 93% 60%;
+  --typing-untyped: 0 0% 50%;
 }
 
 @theme inline {
@@ -73,6 +87,11 @@
   --color-card-foreground: hsl(var(--card-foreground));
   --color-popover: hsl(var(--popover));
   --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-typing-correct: hsl(var(--typing-correct));
+  --color-typing-incorrect: hsl(var(--typing-incorrect));
+  --color-typing-cursor: hsl(var(--typing-cursor));
+  --color-typing-hint: hsl(var(--typing-hint));
+  --color-typing-untyped: hsl(var(--typing-untyped));
   --font-sans: var(--font-inter);
   --font-mono: var(--font-jetbrains-mono);
 }

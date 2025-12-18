@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { H1, H2, P, Muted } from "@/components/ui/typography";
 import { useToast } from "@/components/ui/toast";
+import { LoadingScreen } from "@/components/ui/spinner";
 import { RoundEditor } from "@/components/admin/RoundEditor";
 import { GeneralSettings } from "@/components/admin/GeneralSettings";
 import { ContentEditor } from "@/components/admin/ContentEditor";
@@ -253,39 +254,6 @@ export default function AdminPage() {
                 {activeTab === "users" && (
                     <UsersManager />
                 )}
-
-                {/* Configuration Summary */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Configuration Summary</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                            <div className="space-y-2">
-                                <Muted>Total Rounds</Muted>
-                                <P className="text-2xl font-semibold">{config.maxRounds}</P>
-                            </div>
-                            <div className="space-y-2">
-                                <Muted>Total Duration</Muted>
-                                <P className="text-2xl font-semibold">
-                                    {Math.round((config.competitionEndTime - config.competitionStartTime) / (1000 * 60))} min
-                                </P>
-                            </div>
-                            <div className="space-y-2">
-                                <Muted>Copy-Paste Disabled</Muted>
-                                <P className="text-2xl font-semibold">
-                                    {config.copyCasteDisabled ? "Yes" : "No"}
-                                </P>
-                            </div>
-                            <div className="space-y-2">
-                                <Muted>Tab Switch Penalty</Muted>
-                                <P className="text-2xl font-semibold">
-                                    {config.tabSwitchDisqualification ? "Disqualify" : "None"}
-                                </P>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
             </div>
         </div>
     );

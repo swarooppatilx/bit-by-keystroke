@@ -65,14 +65,14 @@ export function CodeEditor({
 		// Calculate accuracy by comparing versions
 		let correctChars = 0;
 		const minLength = Math.min(comparisonCurrent.length, comparisonTarget.length);
-		
+
 		for (let i = 0; i < minLength; i++) {
 			if (comparisonCurrent[i] === comparisonTarget[i]) {
 				correctChars++;
 			}
 		}
 
-		const accuracy = comparisonCurrent.length > 0 
+		const accuracy = comparisonCurrent.length > 0
 			? Math.round((correctChars / Math.max(comparisonCurrent.length, comparisonTarget.length)) * 100)
 			: 100;
 
@@ -92,7 +92,7 @@ export function CodeEditor({
 		const codeMatches = ignoreWhitespace
 			? normalizeWhitespace(newCode) === normalizeWhitespace(targetCode)
 			: newCode === targetCode;
-		
+
 		if (codeMatches && !isCompleted) {
 			setIsCompleted(true);
 			onComplete();
@@ -133,7 +133,7 @@ export function CodeEditor({
 				</Muted>
 				<div className="flex items-center gap-2">
 					{isCodePerfect && !isCompleted && (
-						<Muted className="text-xs text-green-600 dark:text-green-400 font-semibold">
+						<Muted className="text-xs text-typing-correct font-semibold">
 							✓ Code matches perfectly!
 						</Muted>
 					)}

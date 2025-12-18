@@ -6,21 +6,13 @@ export interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
-    ({ className, variant = "default", ...props }, ref) => {
-        const variants = {
-            default: "bg-muted-background border-border text-foreground",
-            success: "bg-success/10 border-success text-success",
-            error: "bg-destructive/10 border-destructive text-destructive",
-            warning: "bg-accent/10 border-accent text-foreground",
-        }
-
+    ({ className, ...props }, ref) => {
         return (
             <div
                 ref={ref}
                 role="alert"
                 className={cn(
-                    "relative w-full rounded-lg border p-4",
-                    variants[variant],
+                    "relative w-full rounded-lg border p-4 bg-muted-background border-border text-foreground",
                     className
                 )}
                 {...props}

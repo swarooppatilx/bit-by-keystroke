@@ -2,17 +2,15 @@
 
 import Image from "next/image";
 import { useTheme } from "next-themes";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 export default function AcmLogo() {
     const { resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
 
-    // Use a single state update on mount
-    if (typeof window !== "undefined" && !mounted) {
-        // This runs only once on client-side
+    useEffect(() => {
         setMounted(true);
-    }
+    }, []);
 
     // Prevent hydration mismatch
     if (!mounted) {

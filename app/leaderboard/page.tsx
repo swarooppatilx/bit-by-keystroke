@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { H1, H2, P, Muted } from "@/components/ui/typography";
 import { Badge } from "@/components/ui/badge";
+import { LoadingScreen } from "@/components/ui/spinner";
 
 interface LeaderboardEntry {
     userId: string;
