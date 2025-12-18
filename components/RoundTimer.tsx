@@ -63,24 +63,18 @@ export function RoundTimer({
 	const seconds = Math.floor((remaining % 60000) / 1000);
 	const progress =
 		durationMs > 0 ? ((durationMs - remaining) / durationMs) * 100 : 0;
-	const isLowTime = remaining < 60000;
 
 	return (
 		<div className={cn("space-y-2", className)}>
 			<div className="flex justify-between items-center">
 				<span className="text-sm text-muted-foreground">Time Remaining</span>
-				<span
-					className={cn(
-						"text-2xl font-mono font-semibold",
-						isLowTime && "text-destructive"
-					)}
-				>
+				<span className="text-2xl font-mono font-semibold">
 					{String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}
 				</span>
 			</div>
 			<Progress
 				value={progress}
-				className={cn("h-2", isLowTime && "[&>div]:bg-destructive")}
+				className="h-2"
 			/>
 		</div>
 	);

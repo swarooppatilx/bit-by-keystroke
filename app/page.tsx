@@ -12,7 +12,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { H2, H3, P, Muted } from "@/components/ui/typography";
 import { ServerTimer } from "@/components/ServerTimer";
+import { LoadingScreen, Spinner } from "@/components/ui/spinner";
 import Logo from "@/components/ui/Logo";
+import AcmLogo from "@/components/ui/AcmLogo";
 import { GameConfig } from "@/models/Admin";
 
 interface ServerTimeResponse {
@@ -30,8 +32,9 @@ interface ServerTimeResponse {
 
 export default function Home() {
 	const router = useRouter();
-	const [time, setTime] = useState<string>("Loading...");
-	const [showRulebook, setShowRulebook] = useState(true);
+	const [mounted, setMounted] = useState(false);
+	const [time, setTime] = useState<string>("--:--:--");
+	const [showRulebook, setShowRulebook] = useState(false);
 	const [canStartCompetition, setCanStartCompetition] = useState(false);
 	const [competitionState, setCompetitionState] = useState<{
 		active: boolean;
@@ -47,20 +50,7 @@ export default function Home() {
 		endTime: 0,
 	});
 	const [gameConfig, setGameConfig] = useState<GameConfig | null>(null);
-
-	// Initialize user from localStorage synchronously to avoid setState in effect
-	const [user] = useState<{ id: string; name: string; prn: string } | null>(
-		() => {
-			if (typeof window === "undefined") return null;
-
-			try {
-				const userData = localStorage.getItem("user");
-				return userData ? JSON.parse(userData) : null;
-			} catch {
-				return null;
-			}
-		}
-	);
+	const [user, setUser] = useState<{ id: string; name: string; prn: string } | null>(null);
 
 	// Fetch game configuration
 	const fetchGameConfig = async () => {
@@ -96,11 +86,29 @@ export default function Home() {
 	};
 
 	useEffect(() => {
-		// Redirect if not authenticated
-		if (!user) {
+		// Load user from localStorage after mount to avoid hydration mismatch
+		setMounted(true);
+
+		try {
+			const userData = localStorage.getItem("user");
+			if (userData) {
+				setUser(JSON.parse(userData));
+			} else {
+				router.push("/login");
+				return;
+			}
+		} catch {
 			router.push("/login");
 			return;
 		}
+
+		// Show rulebook after user is loaded
+		setShowRulebook(true);
+	}, [router]);
+
+	useEffect(() => {
+		// Only fetch config and sync time after user is loaded
+		if (!user) return;
 
 		fetchGameConfig();
 		syncServerTime();
@@ -108,7 +116,7 @@ export default function Home() {
 		// Poll server time every second
 		const interval = setInterval(syncServerTime, 1000);
 		return () => clearInterval(interval);
-	}, [user, router]);
+	}, [user]);
 
 	const handleTimeUpdate = (serverTime: number) => {
 		const hour = new Date(serverTime).getHours();
@@ -135,6 +143,11 @@ export default function Home() {
 		router.push("/login");
 	};
 
+	// Prevent hydration mismatch by not rendering until mounted
+	if (!mounted) {
+		return <LoadingScreen />;
+	}
+
 	const getRulebookContent = () => {
 		if (!gameConfig) {
 			return [
@@ -153,47 +166,34 @@ export default function Home() {
 					"Bit-by-Keystroke is a four-round typing competition designed to test your speed, accuracy, memory, and debugging skills. Each round has unique challenges and scoring mechanisms.",
 			},
 			{
-				title: `Round 0: ${rounds[0]?.roundName || "Boot-Up"} (${
-					rounds[0]?.durationMs / 60000 || 15
-				} minutes)`,
+				title: `Round 0: ${rounds[0]?.roundName || "Boot-Up"} (${rounds[0]?.durationMs / 60000 || 15
+					} minutes)`,
 				content:
 					"This is your warm-up round. Type freely to familiarize yourself with the interface and keyboard synchronization. No score is recorded, but metrics are displayed for your reference.",
 			},
 			{
-				title: `Round 1: ${rounds[1]?.roundName || "Code Typing"} (${
-					rounds[1]?.durationMs / 60000 || 15
-				} minutes)`,
-				content: `You will be presented with a code snippet. Type it exactly as shown, including all whitespace, indentation, and special characters. Your score is based on words per minute (WPM: ${
-					rounds[1]?.scoringFormula.wpmWeight * 100 || 30
-				}%) and accuracy (${
-					rounds[1]?.scoringFormula.accuracyWeight * 100 || 70
-				}%). Time remaining provides a 0-${
-					rounds[1]?.scoringFormula.speedBonusMax || 5
-				}% bonus.`,
+				title: `Round 1: ${rounds[1]?.roundName || "Code Typing"} (${rounds[1]?.durationMs / 60000 || 15
+					} minutes)`,
+				content: `You will be presented with a code snippet. Type it exactly as shown, including all whitespace, indentation, and special characters. Your score is based on words per minute (WPM: ${rounds[1]?.scoringFormula.wpmWeight * 100 || 30
+					}%) and accuracy (${rounds[1]?.scoringFormula.accuracyWeight * 100 || 70
+					}%). Time remaining provides a 0-${rounds[1]?.scoringFormula.speedBonusMax || 5
+					}% bonus.`,
 			},
 			{
-				title: `Round 2: ${rounds[2]?.roundName || "Error Fixing"} (${
-					rounds[2]?.durationMs / 60000 || 15
-				} minutes)`,
-				content: `A buggy code snippet is displayed. You must type the corrected version exactly. Accuracy is heavily weighted (${
-					rounds[2]?.scoringFormula.accuracyWeight * 100 || 80
-				}%). Speed has a minor impact (${
-					rounds[2]?.scoringFormula.wpmWeight * 100 || 20
-				}%). Time remaining provides a 0-${
-					rounds[2]?.scoringFormula.speedBonusMax || 10
-				}% bonus.`,
+				title: `Round 2: ${rounds[2]?.roundName || "Error Fixing"} (${rounds[2]?.durationMs / 60000 || 15
+					} minutes)`,
+				content: `A buggy code snippet is displayed. You must type the corrected version exactly. Accuracy is heavily weighted (${rounds[2]?.scoringFormula.accuracyWeight * 100 || 80
+					}%). Speed has a minor impact (${rounds[2]?.scoringFormula.wpmWeight * 100 || 20
+					}%). Time remaining provides a 0-${rounds[2]?.scoringFormula.speedBonusMax || 10
+					}% bonus.`,
 			},
 			{
-				title: `Round 3: ${rounds[3]?.roundName || "Memory Typing"} (${
-					rounds[3]?.durationMs / 60000 || 15
-				} minutes total)`,
-				content: `Phase A (30s): Memorize the displayed words. Phase B (${
-					(rounds[3]?.durationMs - 30000) / 60000 || 14.5
-				}m): Type the words you remember. Score is based on: correct words recalled (50%), accuracy (${
-					rounds[3]?.scoringFormula.accuracyWeight * 100 || 50
-				}%), and typing speed (${
-					rounds[3]?.scoringFormula.wpmWeight * 100 || 50
-				}%).`,
+				title: `Round 3: ${rounds[3]?.roundName || "Memory Typing"} (${rounds[3]?.durationMs / 60000 || 15
+					} minutes total)`,
+				content: `Phase A (30s): Memorize the displayed words. Phase B (${(rounds[3]?.durationMs - 30000) / 60000 || 14.5
+					}m): Type the words you remember. Score is based on: correct words recalled (50%), accuracy (${rounds[3]?.scoringFormula.accuracyWeight * 100 || 50
+					}%), and typing speed (${rounds[3]?.scoringFormula.wpmWeight * 100 || 50
+					}%).`,
 			},
 			{
 				title: "Scoring & Leaderboard",
@@ -235,6 +235,10 @@ export default function Home() {
 				</DialogContent>
 			</Dialog>
 
+			<div className="fixed top-6 left-6 z-40">
+				<AcmLogo />
+			</div>
+
 			<div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
 				{/* Header */}
 				<div className="flex justify-between items-center">
@@ -274,10 +278,10 @@ export default function Home() {
 							{competitionState.active
 								? "Competition is live. You can start now."
 								: competitionState.beforeStart
-								? `Competition starts at ${new Date(
+									? `Competition starts at ${new Date(
 										competitionState.startTime
-								  ).toLocaleTimeString()}`
-								: "Competition has ended"}
+									).toLocaleTimeString()}`
+									: "Competition has ended"}
 						</Muted>
 					</CardContent>
 				</Card>
@@ -300,8 +304,8 @@ export default function Home() {
 						{competitionState.active
 							? "Start Competition"
 							: competitionState.beforeStart
-							? "Waiting for Competition Start"
-							: "Competition Ended"}
+								? "Waiting for Competition Start"
+								: "Competition Ended"}
 					</Button>
 				</div>
 
@@ -345,11 +349,11 @@ export default function Home() {
 								</ul>
 							</div>
 						) : (
-							<P className="text-muted-foreground">Loading schedule...</P>
+							<div className="flex justify-center py-4"><Spinner /></div>
 						)}
 					</CardContent>
 				</Card>
 			</div>
-		</div>
+		</div >
 	);
 }

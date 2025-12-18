@@ -20,7 +20,9 @@ export function LiveMetricHUD({ wpm, accuracy, timeRemaining, className }: LiveM
             </div>
             <div className="flex-1">
                 <p className="text-sm text-muted-foreground mb-1">Accuracy</p>
-                <p className="text-3xl font-bold">{Math.round(accuracy)}%</p>
+                <p className="text-3xl font-bold">
+                    {Math.round(accuracy)}%
+                </p>
             </div>
             <div className="flex-1">
                 <p className="text-sm text-muted-foreground mb-1">Time Remaining</p>

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { JetBrains_Mono } from "next/font/google";
 import { ToastProvider } from "@/components/ui/toast";
+import { ThemeProvider } from "@/components/theme-provider";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import "./globals.css";
 
 const inter = Inter({
@@ -31,8 +33,19 @@ export default function RootLayout({
 		<html lang="en">
 			<body
 				className={`${inter.variable} ${jetbrainsMono.variable} antialiased font-sans`}
+				suppressHydrationWarning
 			>
-				<ToastProvider>{children}</ToastProvider>
+				<ThemeProvider
+					attribute="class"
+					defaultTheme="system"
+					enableSystem
+					disableTransitionOnChange
+				>
+					<div className="fixed top-4 right-4 z-50">
+						<ThemeToggle />
+					</div>
+					<ToastProvider>{children}</ToastProvider>
+				</ThemeProvider>
 			</body>
 		</html>
 	);

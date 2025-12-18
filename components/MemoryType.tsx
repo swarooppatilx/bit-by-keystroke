@@ -42,7 +42,7 @@ export default function MemoryType({
 	maxAttemptsPerWord = 3,
 }: MemoryTypeProps) {
 	const STORAGE_KEY = 'memoryType_state';
-	
+
 	const [currentInput, setCurrentInput] = useState("");
 	const [submittedWords, setSubmittedWords] = useState<SubmittedWord[]>([]);
 	const [startTime, setStartTime] = useState<number | null>(null);
@@ -74,7 +74,7 @@ export default function MemoryType({
 				if (parsed.attemptsPerPosition) {
 					setAttemptsPerPosition(new Map(Object.entries(parsed.attemptsPerPosition).map(([k, v]) => [Number(k), v as number])));
 				}
-				
+
 				// Recalculate metrics from cached state
 				if (restoredWords.length > 0) {
 					const correctWords = restoredWords.filter((w: SubmittedWord) => w.isCorrect).length;
@@ -150,25 +150,25 @@ export default function MemoryType({
 
 		let isCorrect: boolean;
 		let currentAttempts = 0;
-		
+
 		if (orderMatters) {
 			// In order mode, check if this is the expected next word
 			const expectedWord = wordList[expectedOrderIndex]?.toLowerCase().trim();
 			isCorrect = normalizedInput === expectedWord;
-			
+
 			// Check attempts for this position
 			currentAttempts = attemptsPerPosition.get(expectedOrderIndex) || 0;
-			
+
 			// Check if max attempts reached for this position
 			if (currentAttempts >= maxAttemptsPerWord) {
 				setCurrentInput("");
 				inputRef.current?.focus();
 				return;
 			}
-			
+
 			// Increment attempts for this position
 			setAttemptsPerPosition(prev => new Map(prev).set(expectedOrderIndex, currentAttempts + 1));
-			
+
 			if (isCorrect) {
 				setExpectedOrderIndex(prev => prev + 1);
 			}
@@ -183,7 +183,7 @@ export default function MemoryType({
 				inputRef.current?.focus();
 				return;
 			}
-			
+
 			// Any word from the list is correct
 			isCorrect = normalizedWordList.current.has(normalizedInput);
 		}
@@ -205,8 +205,8 @@ export default function MemoryType({
 		// Auto-hide the word after 3 seconds
 		const wordIndex = newSubmittedWords.length - 1;
 		const timeoutId = setTimeout(() => {
-			setSubmittedWords(prev => 
-				prev.map((w, i) => 
+			setSubmittedWords(prev =>
+				prev.map((w, i) =>
 					i === wordIndex ? { ...w, hidden: true } : w
 				)
 			);
@@ -217,7 +217,7 @@ export default function MemoryType({
 		// Calculate metrics
 		const correctWords = newSubmittedWords.filter((w) => w.isCorrect).length;
 		const totalAttempts = newSubmittedWords.length;
-		
+
 		// In order mode, accuracy is based on sequential correctness
 		// In unordered mode, accuracy is based on any correct words
 		const accuracy = orderMatters
@@ -239,7 +239,7 @@ export default function MemoryType({
 		const isComplete = orderMatters
 			? expectedOrderIndex === wordList.length
 			: correctWords === wordList.length;
-			
+
 		if (isComplete && !completedRef.current) {
 			completedRef.current = true;
 			localStorage.removeItem(STORAGE_KEY);
@@ -290,36 +290,36 @@ export default function MemoryType({
 							</kbd>{" "}
 							to submit each word
 						</Muted>
-					<div className="flex items-center gap-2">
-						{orderMatters && (
-							<>
-								<Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-600 dark:bg-amber-950 dark:text-amber-400">
-									<svg
-										className="w-3 h-3 mr-1"
-										fill="none"
-										stroke="currentColor"
-										viewBox="0 0 24 24"
-									>
-										<path
-											strokeLinecap="round"
-											strokeLinejoin="round"
-											strokeWidth={2}
-											d="M4 6h16M4 12h16M4 18h16"
-										/>
-									</svg>
-									Order Matters
-								</Badge>
-								{expectedOrderIndex < wordList.length && (
-									<Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-600 dark:bg-blue-950 dark:text-blue-400">
-										Word #{expectedOrderIndex + 1} - {maxAttemptsPerWord - (attemptsPerPosition.get(expectedOrderIndex) || 0)} attempts left
+						<div className="flex items-center gap-2">
+							{orderMatters && (
+								<>
+									<Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-600 dark:bg-amber-950 dark:text-amber-400">
+										<svg
+											className="w-3 h-3 mr-1"
+											fill="none"
+											stroke="currentColor"
+											viewBox="0 0 24 24"
+										>
+											<path
+												strokeLinecap="round"
+												strokeLinejoin="round"
+												strokeWidth={2}
+												d="M4 6h16M4 12h16M4 18h16"
+											/>
+										</svg>
+										Order Matters
 									</Badge>
-								)}
-							</>
-						)}
+									{expectedOrderIndex < wordList.length && (
+										<Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-600 dark:bg-blue-950 dark:text-blue-400">
+											Word #{expectedOrderIndex + 1} - {maxAttemptsPerWord - (attemptsPerPosition.get(expectedOrderIndex) || 0)} attempts left
+										</Badge>
+									)}
+								</>
+							)}
+						</div>
 					</div>
-				</div>
-			</CardContent>
-		</Card>			{/* Submitted Words Display */}
+				</CardContent>
+			</Card>			{/* Submitted Words Display */}
 			{submittedWords.length > 0 && (
 				<Card>
 					<CardContent className="p-6 space-y-4">
@@ -328,7 +328,7 @@ export default function MemoryType({
 							<div className="flex gap-2">
 								<Badge variant="outline">
 									<svg
-										className="w-3 h-3 mr-1 text-green-700 dark:text-green-500"
+										className="w-3 h-3 mr-1 text-typing-correct"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -344,7 +344,7 @@ export default function MemoryType({
 								</Badge>
 								<Badge variant="outline">
 									<svg
-										className="w-3 h-3 mr-1 text-red-700 dark:text-red-500"
+										className="w-3 h-3 mr-1 text-typing-incorrect"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -366,11 +366,7 @@ export default function MemoryType({
 								<Badge
 									key={idx}
 									variant={item.isCorrect ? "outline" : "destructive"}
-									className={cn(
-										"flex items-center gap-1 px-3 py-1.5 font-mono text-sm",
-										item.isCorrect &&
-											"border-green-700 bg-green-50 text-green-800 dark:border-green-500 dark:bg-green-950 dark:text-green-400"
-									)}
+									className="flex items-center gap-1 px-3 py-1.5 font-mono text-sm"
 								>
 									{orderMatters && item.attemptNumber && (
 										<span className="text-xs opacity-60">
@@ -440,10 +436,10 @@ export default function MemoryType({
 								<p className="text-3xl font-bold font-mono">
 									{submittedWords.length > 0
 										? Math.round(
-												(submittedWords.filter((w) => w.isCorrect).length /
-													submittedWords.length) *
-													100
-										  )
+											(submittedWords.filter((w) => w.isCorrect).length /
+												submittedWords.length) *
+											100
+										)
 										: 0}
 									%
 								</p>

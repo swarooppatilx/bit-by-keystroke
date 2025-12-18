@@ -52,18 +52,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 }
 
 function ToastComponent({ toast, onClose }: { toast: Toast; onClose: () => void }) {
-    const variants = {
-        default: "bg-background border-border",
-        success: "bg-background border-success text-success",
-        error: "bg-background border-destructive text-destructive",
-        warning: "bg-background border-accent text-accent",
-    }
-
     return (
         <div
             className={cn(
-                "border-l-4 rounded-lg p-4 shadow-lg animate-in slide-in-from-right",
-                variants[toast.variant || "default"]
+                "border-l-4 rounded-lg p-4 shadow-lg animate-in slide-in-from-right bg-background border-border"
             )}
         >
             <div className="flex justify-between items-start">

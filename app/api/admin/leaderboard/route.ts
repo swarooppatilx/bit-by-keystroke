@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongoose";
 import Score from "@/models/Score";
 
-export async function DELETE(req: NextRequest) {
+export async function DELETE() {
     try {
         await connectDB();
 

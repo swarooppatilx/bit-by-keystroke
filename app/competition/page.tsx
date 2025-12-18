@@ -240,10 +240,10 @@ export default function CompetitionPage() {
 				round === 0
 					? "boot"
 					: round === 1
-					? "code"
-					: round === 2
-					? "error"
-					: "memory";
+						? "code"
+						: round === 2
+							? "error"
+							: "memory";
 			const res = await fetch(`/api/competition/assets?type=${assetType}`);
 			const data = await res.json();
 
@@ -251,7 +251,7 @@ export default function CompetitionPage() {
 			if (round === 2) {
 				const errorCodeRes = await fetch(`/api/competition/assets?type=errorCode`);
 				const errorCodeData = await errorCodeRes.json();
-				
+
 				setRoundStates((prev) => ({
 					...prev,
 					[round]: {
@@ -585,15 +585,15 @@ export default function CompetitionPage() {
 									</Muted>
 									{gameConfig.roundConfigs[currentRound]?.scoringFormula
 										.speedBonusMax > 0 && (
-										<Muted className="text-xs">
-											Speed bonus: up to{" "}
-											{
-												gameConfig.roundConfigs[currentRound]?.scoringFormula
-													.speedBonusMax
-											}
-											% for completing early
-										</Muted>
-									)}
+											<Muted className="text-xs">
+												Speed bonus: up to{" "}
+												{
+													gameConfig.roundConfigs[currentRound]?.scoringFormula
+														.speedBonusMax
+												}
+												% for completing early
+											</Muted>
+										)}
 								</div>
 							)}
 						</div>
@@ -714,8 +714,8 @@ export default function CompetitionPage() {
 						/>
 					</CardContent>
 				</Card>
-			{(currentRound === 0 || currentRound === 1) &&
-				state.originalText && (
+				{(currentRound === 0 || currentRound === 1) &&
+					state.originalText && (
 						<>
 							{state.isCompleted && currentRound === 1 && (
 								<Card>
@@ -760,90 +760,90 @@ export default function CompetitionPage() {
 							/>
 						</>
 					)}
-			{currentRound === 2 && state.originalText && state.correctText && (
-				<>
-					{state.isCompleted && (
-						<Card>
-							<CardContent className="p-4">
-								<div className="flex items-center justify-between">
-									<div className="flex items-center gap-2">
-										<Badge
-											variant="outline"
-											className="bg-green-50 border-green-600 text-green-700 dark:bg-green-950 dark:text-green-400"
-										>
-											<svg
-												className="w-4 h-4 mr-1"
-												fill="none"
-												stroke="currentColor"
-												viewBox="0 0 24 24"
+				{currentRound === 2 && state.originalText && state.correctText && (
+					<>
+						{state.isCompleted && (
+							<Card>
+								<CardContent className="p-4">
+									<div className="flex items-center justify-between">
+										<div className="flex items-center gap-2">
+											<Badge
+												variant="outline"
+												className="bg-green-50 border-green-600 text-green-700 dark:bg-green-950 dark:text-green-400"
 											>
-												<path
-													strokeLinecap="round"
-													strokeLinejoin="round"
-													strokeWidth={2}
-													d="M5 13l4 4L19 7"
-												/>
-											</svg>
-											Round Completed
-										</Badge>
-										<Muted className="text-sm">
-											Your score has been submitted
+												<svg
+													className="w-4 h-4 mr-1"
+													fill="none"
+													stroke="currentColor"
+													viewBox="0 0 24 24"
+												>
+													<path
+														strokeLinecap="round"
+														strokeLinejoin="round"
+														strokeWidth={2}
+														d="M5 13l4 4L19 7"
+													/>
+												</svg>
+												Round Completed
+											</Badge>
+											<Muted className="text-sm">
+												Your score has been submitted
+											</Muted>
+										</div>
+										<Muted className="text-xs">
+											Waiting for round to end...
 										</Muted>
 									</div>
-									<Muted className="text-xs">
-										Waiting for round to end...
-									</Muted>
+								</CardContent>
+							</Card>
+						)}
+						<Card>
+							<CardContent className="p-4 space-y-2">
+								<div className="flex items-center justify-between">
+									<Muted className="text-sm font-semibold">Error Fixing Challenge</Muted>
+									<Badge variant="outline" className="text-xs">
+										Fix the code on the right to match the left
+									</Badge>
 								</div>
 							</CardContent>
 						</Card>
-					)}
-					<Card>
-						<CardContent className="p-4 space-y-2">
-							<div className="flex items-center justify-between">
-								<Muted className="text-sm font-semibold">Error Fixing Challenge</Muted>
-								<Badge variant="outline" className="text-xs">
-									Fix the code on the right to match the left
-								</Badge>
-							</div>
-						</CardContent>
-					</Card>
-					<SplitView
-						left={
-							<div className="space-y-2">
-								<div className="flex items-center justify-between mb-4">
-									<Muted className="text-sm font-semibold">Correct Code</Muted>
-									<Badge variant="outline" className="bg-green-50 text-green-700 border-green-600 dark:bg-green-950 dark:text-green-400">
-										Reference
-									</Badge>
+						<SplitView
+							left={
+								<div className="space-y-2">
+									<div className="flex items-center justify-between mb-4">
+										<Muted className="text-sm font-semibold">Correct Code</Muted>
+										<Badge variant="outline" className="bg-green-50 text-green-700 border-green-600 dark:bg-green-950 dark:text-green-400">
+											Reference
+										</Badge>
+									</div>
+									<pre className="font-mono text-sm whitespace-pre-wrap break-all select-none">
+										{state.correctText}
+									</pre>
 								</div>
-								<pre className="font-mono text-sm whitespace-pre-wrap break-all select-none">
-									{state.correctText}
-								</pre>
-							</div>
-						}
-						right={
-							<div className="space-y-2">
-								<div className="flex items-center justify-between mb-4">
-									<Muted className="text-sm font-semibold">Fix This Code</Muted>
-									<Badge variant="outline" className="bg-red-50 text-red-700 border-red-600 dark:bg-red-950 dark:text-red-400">
-										Has Errors
-									</Badge>
+							}
+							right={
+								<div className="space-y-2">
+									<div className="flex items-center justify-between mb-4">
+										<Muted className="text-sm font-semibold">Fix This Code</Muted>
+										<Badge variant="outline" className="bg-red-50 text-red-700 border-red-600 dark:bg-red-950 dark:text-red-400">
+											Has Errors
+										</Badge>
+									</div>
+									<CodeEditor
+										initialCode={state.originalText}
+										targetCode={state.correctText}
+										onCodeChange={handleTypingChange}
+										onComplete={handleTypingComplete}
+										onManualSubmit={handleTypingComplete}
+										disabled={!competitionState.active || state.isCompleted}
+										ignoreWhitespace={errorFixingIgnoreWhitespace}
+									/>
 								</div>
-							<CodeEditor
-								initialCode={state.originalText}
-								targetCode={state.correctText}
-								onCodeChange={handleTypingChange}
-								onComplete={handleTypingComplete}
-								onManualSubmit={handleTypingComplete}
-								disabled={!competitionState.active || state.isCompleted}
-								ignoreWhitespace={errorFixingIgnoreWhitespace}
-							/>
-							</div>
-						}
-					/>
-				</>
-			)}
-			{currentRound === 3 && (
+							}
+						/>
+					</>
+				)}
+				{currentRound === 3 && (
 					<div className="space-y-6">
 						{state.memoryPhase === "memorizing" && (
 							<Card>
@@ -915,14 +915,14 @@ export default function CompetitionPage() {
 										</CardContent>
 									</Card>
 								)}
-							<MemoryType
-								wordList={state.originalText.split("\n")}
-								onTypingChange={handleMemoryTypingChange}
-								onComplete={handleTypingComplete}
-								disabled={!competitionState.active || state.isCompleted}
-								orderMatters={memoryOrderMatters}
-								forceComplete={state.timerExpired}
-							/>
+								<MemoryType
+									wordList={state.originalText.split("\n")}
+									onTypingChange={handleMemoryTypingChange}
+									onComplete={handleTypingComplete}
+									disabled={!competitionState.active || state.isCompleted}
+									orderMatters={memoryOrderMatters}
+									forceComplete={state.timerExpired}
+								/>
 							</>
 						)}
 					</div>

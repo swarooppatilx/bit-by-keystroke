@@ -84,7 +84,7 @@ export async function PUT(req: NextRequest) {
     }
 
     // Update the in-memory assets (in production, this should update a database)
-    ASSETS[type as keyof typeof ASSETS] = asset as any;
+    (ASSETS as any)[type] = asset;
 
     return NextResponse.json({
       success: true,
