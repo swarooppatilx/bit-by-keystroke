@@ -153,47 +153,34 @@ export default function Home() {
 					"Bit-by-Keystroke is a four-round typing competition designed to test your speed, accuracy, memory, and debugging skills. Each round has unique challenges and scoring mechanisms.",
 			},
 			{
-				title: `Round 0: ${rounds[0]?.roundName || "Boot-Up"} (${
-					rounds[0]?.durationMs / 60000 || 15
-				} minutes)`,
+				title: `Round 0: ${rounds[0]?.roundName || "Boot-Up"} (${rounds[0]?.durationMs / 60000 || 15
+					} minutes)`,
 				content:
 					"This is your warm-up round. Type freely to familiarize yourself with the interface and keyboard synchronization. No score is recorded, but metrics are displayed for your reference.",
 			},
 			{
-				title: `Round 1: ${rounds[1]?.roundName || "Code Typing"} (${
-					rounds[1]?.durationMs / 60000 || 15
-				} minutes)`,
-				content: `You will be presented with a code snippet. Type it exactly as shown, including all whitespace, indentation, and special characters. Your score is based on words per minute (WPM: ${
-					rounds[1]?.scoringFormula.wpmWeight * 100 || 30
-				}%) and accuracy (${
-					rounds[1]?.scoringFormula.accuracyWeight * 100 || 70
-				}%). Time remaining provides a 0-${
-					rounds[1]?.scoringFormula.speedBonusMax || 5
-				}% bonus.`,
+				title: `Round 1: ${rounds[1]?.roundName || "Code Typing"} (${rounds[1]?.durationMs / 60000 || 15
+					} minutes)`,
+				content: `You will be presented with a code snippet. Type it exactly as shown, including all whitespace, indentation, and special characters. Your score is based on words per minute (WPM: ${rounds[1]?.scoringFormula.wpmWeight * 100 || 30
+					}%) and accuracy (${rounds[1]?.scoringFormula.accuracyWeight * 100 || 70
+					}%). Time remaining provides a 0-${rounds[1]?.scoringFormula.speedBonusMax || 5
+					}% bonus.`,
 			},
 			{
-				title: `Round 2: ${rounds[2]?.roundName || "Error Fixing"} (${
-					rounds[2]?.durationMs / 60000 || 15
-				} minutes)`,
-				content: `A buggy code snippet is displayed. You must type the corrected version exactly. Accuracy is heavily weighted (${
-					rounds[2]?.scoringFormula.accuracyWeight * 100 || 80
-				}%). Speed has a minor impact (${
-					rounds[2]?.scoringFormula.wpmWeight * 100 || 20
-				}%). Time remaining provides a 0-${
-					rounds[2]?.scoringFormula.speedBonusMax || 10
-				}% bonus.`,
+				title: `Round 2: ${rounds[2]?.roundName || "Error Fixing"} (${rounds[2]?.durationMs / 60000 || 15
+					} minutes)`,
+				content: `A buggy code snippet is displayed. You must type the corrected version exactly. Accuracy is heavily weighted (${rounds[2]?.scoringFormula.accuracyWeight * 100 || 80
+					}%). Speed has a minor impact (${rounds[2]?.scoringFormula.wpmWeight * 100 || 20
+					}%). Time remaining provides a 0-${rounds[2]?.scoringFormula.speedBonusMax || 10
+					}% bonus.`,
 			},
 			{
-				title: `Round 3: ${rounds[3]?.roundName || "Memory Typing"} (${
-					rounds[3]?.durationMs / 60000 || 15
-				} minutes total)`,
-				content: `Phase A (30s): Memorize the displayed words. Phase B (${
-					(rounds[3]?.durationMs - 30000) / 60000 || 14.5
-				}m): Type the words you remember. Score is based on: correct words recalled (50%), accuracy (${
-					rounds[3]?.scoringFormula.accuracyWeight * 100 || 50
-				}%), and typing speed (${
-					rounds[3]?.scoringFormula.wpmWeight * 100 || 50
-				}%).`,
+				title: `Round 3: ${rounds[3]?.roundName || "Memory Typing"} (${rounds[3]?.durationMs / 60000 || 15
+					} minutes total)`,
+				content: `Phase A (30s): Memorize the displayed words. Phase B (${(rounds[3]?.durationMs - 30000) / 60000 || 14.5
+					}m): Type the words you remember. Score is based on: correct words recalled (50%), accuracy (${rounds[3]?.scoringFormula.accuracyWeight * 100 || 50
+					}%), and typing speed (${rounds[3]?.scoringFormula.wpmWeight * 100 || 50
+					}%).`,
 			},
 			{
 				title: "Scoring & Leaderboard",
@@ -274,10 +261,10 @@ export default function Home() {
 							{competitionState.active
 								? "Competition is live. You can start now."
 								: competitionState.beforeStart
-								? `Competition starts at ${new Date(
+									? `Competition starts at ${new Date(
 										competitionState.startTime
-								  ).toLocaleTimeString()}`
-								: "Competition has ended"}
+									).toLocaleTimeString()}`
+									: "Competition has ended"}
 						</Muted>
 					</CardContent>
 				</Card>
@@ -300,8 +287,8 @@ export default function Home() {
 						{competitionState.active
 							? "Start Competition"
 							: competitionState.beforeStart
-							? "Waiting for Competition Start"
-							: "Competition Ended"}
+								? "Waiting for Competition Start"
+								: "Competition Ended"}
 					</Button>
 				</div>
 

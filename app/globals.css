@@ -26,6 +26,31 @@
   --secondary-foreground: 0 0% 9%;
 }
 
+.dark {
+  --background: 0 0% 9%;
+  --foreground: 0 0% 98%;
+  --muted: 0 0% 60%;
+  --muted-foreground: 0 0% 60%;
+  --muted-background: 0 0% 15%;
+  --border: 0 0% 20%;
+  --input: 0 0% 20%;
+  --accent: 0 0% 90%;
+  --accent-foreground: 0 0% 9%;
+  --destructive: 0 100% 50%;
+  --destructive-foreground: 0 0% 98%;
+  --success: 142 76% 36%;
+  --success-foreground: 0 0% 98%;
+  --ring: 0 0% 83%;
+  --card: 0 0% 12%;
+  --card-foreground: 0 0% 98%;
+  --popover: 0 0% 12%;
+  --popover-foreground: 0 0% 98%;
+  --primary: 0 0% 98%;
+  --primary-foreground: 0 0% 9%;
+  --secondary: 0 0% 15%;
+  --secondary-foreground: 0 0% 98%;
+}
+
 @theme inline {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
