@@ -19,7 +19,8 @@ export function RoundTimer({
 	onComplete,
 	className,
 }: RoundTimerProps) {
-	const [remaining, setRemaining] = useState(serverTimeRemaining);
+	const [localRemaining, setLocalRemaining] = useState(serverTimeRemaining);
+	const lastServerTimeRef = useRef(serverTimeRemaining);
 	const onTimeUpdateRef = useRef(onTimeUpdate);
 	const onCompleteRef = useRef(onComplete);
 	const hasCompletedRef = useRef(false);
@@ -30,20 +31,27 @@ export function RoundTimer({
 		onCompleteRef.current = onComplete;
 	}, [onTimeUpdate, onComplete]);
 
-	// Sync with server time when it updates
+	// Sync with server time whenever it changes
 	useEffect(() => {
-		// eslint-disable-next-line react-hooks/set-state-in-effect
-		setRemaining(serverTimeRemaining);
+		// Check if server time has actually changed (not just a re-render)
+		if (Math.abs(lastServerTimeRef.current - serverTimeRemaining) > 500) {
+			// Intentional sync with external server state - this is the correct pattern
+			// for syncing with external data sources that update periodically
+			setLocalRemaining(serverTimeRemaining);
+			lastServerTimeRef.current = serverTimeRemaining;
 
-		// Reset completion flag when server time updates significantly (new round)
-		if (serverTimeRemaining > 1000) {
-			hasCompletedRef.current = false;
+			// Reset completion flag when server time updates significantly (new round)
+			if (serverTimeRemaining > 1000 && hasCompletedRef.current) {
+				hasCompletedRef.current = false;
+			}
 		}
 	}, [serverTimeRemaining]);
 
+	// Local countdown timer
 	useEffect(() => {
 		const interval = setInterval(() => {
-			setRemaining((prev) => {
+			setLocalRemaining((prev) => {
+				// Otherwise countdown smoothly
 				const newRemaining = Math.max(0, prev - 100);
 				onTimeUpdateRef.current?.(newRemaining);
 
@@ -59,10 +67,11 @@ export function RoundTimer({
 		return () => clearInterval(interval);
 	}, []);
 
-	const minutes = Math.floor(remaining / 60000);
-	const seconds = Math.floor((remaining % 60000) / 1000);
+	const minutes = Math.floor(localRemaining / 60000);
+	const seconds = Math.floor((localRemaining % 60000) / 1000);
 	const progress =
-		durationMs > 0 ? ((durationMs - remaining) / durationMs) * 100 : 0;
+		durationMs > 0 ? ((durationMs - localRemaining) / durationMs) * 100 : 0;
+	const isLowTime = localRemaining < 60000;
 
 	return (
 		<div className={cn("space-y-2", className)}>
@@ -72,10 +81,7 @@ export function RoundTimer({
 					{String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}
 				</span>
 			</div>
-			<Progress
-				value={progress}
-				className="h-2"
-			/>
+			<Progress value={progress} className="h-2" />
 		</div>
 	);
 }

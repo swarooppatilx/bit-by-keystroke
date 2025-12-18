@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import connectToDB from "@/lib/mongoose";
 import GameConfig from "@/models/Admin";
+import { isAdminAuthorized } from "@/lib/adminAuth";
 
 export async function GET() {
     try {
@@ -19,6 +20,7 @@ export async function GET() {
                 competitionStartTime: startTime,
                 competitionEndTime: endTime,
                 maxRounds: 4,
+                waitingPeriodMs: 30000,
                 roundConfigs: [
                     {
                         roundNumber: 0,
@@ -86,6 +88,12 @@ export async function GET() {
 
 export async function PUT(request: Request) {
     try {
+        if (!isAdminAuthorized(request.headers)) {
+            return NextResponse.json({ error: "Unauthorized" }, {
+                status: 401,
+            });
+        }
+
         await connectToDB();
         const body = await request.json();
 

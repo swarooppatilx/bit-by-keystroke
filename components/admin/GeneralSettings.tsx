@@ -9,6 +9,7 @@ import { H3, Muted } from "@/components/ui/typography";
 interface GeneralSettingsProps {
 	competitionStartTime: number;
 	competitionEndTime: number;
+	waitingPeriodMs: number;
 	copyCasteDisabled: boolean;
 	tabSwitchDisqualification: boolean;
 	serverSyncInterval: number;
@@ -18,6 +19,7 @@ interface GeneralSettingsProps {
 	onUpdate: (settings: {
 		competitionStartTime: number;
 		competitionEndTime: number;
+		waitingPeriodMs: number;
 		copyCasteDisabled: boolean;
 		tabSwitchDisqualification: boolean;
 		serverSyncInterval: number;
@@ -31,6 +33,7 @@ export function GeneralSettings(props: GeneralSettingsProps) {
 	const [settings, setSettings] = useState({
 		competitionStartTime: props.competitionStartTime,
 		competitionEndTime: props.competitionEndTime,
+		waitingPeriodMs: props.waitingPeriodMs,
 		copyCasteDisabled: props.copyCasteDisabled,
 		tabSwitchDisqualification: props.tabSwitchDisqualification,
 		serverSyncInterval: props.serverSyncInterval,
@@ -115,6 +118,29 @@ export function GeneralSettings(props: GeneralSettingsProps) {
 				</div>
 
 				<div className="border-t pt-4">
+					<H3>Timing</H3>
+					<div className="space-y-2 mt-3">
+						<label className="text-sm font-semibold">
+							Waiting / Reading Period (ms)
+						</label>
+						<Input
+							type="number"
+							value={settings.waitingPeriodMs}
+							onChange={(e) =>
+								handleChange(
+									"waitingPeriodMs",
+									Math.max(0, parseInt(e.target.value) || 0)
+								)
+							}
+							placeholder="30000"
+						/>
+						<Muted>
+							How long users can read instructions before each round starts
+						</Muted>
+					</div>
+				</div>
+
+				<div className="border-t pt-4">
 					<H3>Security & Behavior</H3>
 					<div className="space-y-3 mt-3">
 						<label className="flex items-center gap-3 cursor-pointer">
@@ -176,8 +202,9 @@ export function GeneralSettings(props: GeneralSettingsProps) {
 							</span>
 						</label>
 						<Muted className="text-xs">
-							When enabled, minor whitespace differences (spaces, tabs, line breaks) won&apos;t affect accuracy.
-							When disabled, code must match exactly including all whitespace.
+							When enabled, minor whitespace differences (spaces, tabs, line
+							breaks) won&apos;t affect accuracy. When disabled, code must match
+							exactly including all whitespace.
 						</Muted>
 					</div>
 				</div>
@@ -194,13 +221,11 @@ export function GeneralSettings(props: GeneralSettingsProps) {
 								}
 								className="rounded"
 							/>
-							<span className="text-sm font-semibold">
-								Word Order Matters
-							</span>
+							<span className="text-sm font-semibold">Word Order Matters</span>
 						</label>
 						<Muted className="text-xs">
-							When enabled, users must recall words in the exact order they were shown. 
-							Affects accuracy scoring and completion requirements.
+							When enabled, users must recall words in the exact order they were
+							shown. Affects accuracy scoring and completion requirements.
 						</Muted>
 					</div>
 				</div>

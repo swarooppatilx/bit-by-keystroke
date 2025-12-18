@@ -33,7 +33,7 @@ interface ServerTimeResponse {
 export default function Home() {
 	const router = useRouter();
 	const [mounted, setMounted] = useState(false);
-	const [time, setTime] = useState<string>("--:--:--");
+	const [timeUntilStart, setTimeUntilStart] = useState<string>("--:--:--");
 	const [showRulebook, setShowRulebook] = useState(false);
 	const [canStartCompetition, setCanStartCompetition] = useState(false);
 	const [competitionState, setCompetitionState] = useState<{
@@ -50,7 +50,11 @@ export default function Home() {
 		endTime: 0,
 	});
 	const [gameConfig, setGameConfig] = useState<GameConfig | null>(null);
-	const [user, setUser] = useState<{ id: string; name: string; prn: string } | null>(null);
+	const [user, setUser] = useState<{
+		id: string;
+		name: string;
+		prn: string;
+	} | null>(null);
 
 	// Fetch game configuration
 	const fetchGameConfig = async () => {
@@ -114,21 +118,45 @@ export default function Home() {
 		syncServerTime();
 
 		// Poll server time every second
-		const interval = setInterval(syncServerTime, 1000);
+		const interval = setInterval(syncServerTime, 10000);
 		return () => clearInterval(interval);
 	}, [user]);
 
 	const handleTimeUpdate = (serverTime: number) => {
-		const hour = new Date(serverTime).getHours();
-		const minute = new Date(serverTime).getMinutes();
-		const second = new Date(serverTime).getSeconds();
+		if (competitionState.beforeStart && competitionState.startTime > 0) {
+			// Calculate time remaining until competition starts
+			const timeRemaining = competitionState.startTime - serverTime;
 
-		setTime(
-			`${String(hour).padStart(2, "0")}:${String(minute).padStart(
-				2,
-				"0"
-			)}:${String(second).padStart(2, "0")}`
-		);
+			if (timeRemaining <= 0) {
+				setTimeUntilStart("Starting now...");
+			} else {
+				const hours = Math.floor(timeRemaining / (1000 * 60 * 60));
+				const minutes = Math.floor(
+					(timeRemaining % (1000 * 60 * 60)) / (1000 * 60)
+				);
+				const seconds = Math.floor((timeRemaining % (1000 * 60)) / 1000);
+
+				if (hours > 0) {
+					setTimeUntilStart(
+						`${String(hours).padStart(2, "0")}:${String(minutes).padStart(
+							2,
+							"0"
+						)}:${String(seconds).padStart(2, "0")}`
+					);
+				} else {
+					setTimeUntilStart(
+						`${String(minutes).padStart(2, "0")}:${String(seconds).padStart(
+							2,
+							"0"
+						)}`
+					);
+				}
+			}
+		} else if (competitionState.active) {
+			setTimeUntilStart("Competition is Live!");
+		} else if (competitionState.afterEnd) {
+			setTimeUntilStart("Competition Ended");
+		}
 	};
 
 	const handleStartCompetition = () => {
@@ -166,34 +194,47 @@ export default function Home() {
 					"Bit-by-Keystroke is a four-round typing competition designed to test your speed, accuracy, memory, and debugging skills. Each round has unique challenges and scoring mechanisms.",
 			},
 			{
-				title: `Round 0: ${rounds[0]?.roundName || "Boot-Up"} (${rounds[0]?.durationMs / 60000 || 15
-					} minutes)`,
+				title: `Round 0: ${rounds[0]?.roundName || "Boot-Up"} (${
+					rounds[0]?.durationMs / 60000 || 15
+				} minutes)`,
 				content:
 					"This is your warm-up round. Type freely to familiarize yourself with the interface and keyboard synchronization. No score is recorded, but metrics are displayed for your reference.",
 			},
 			{
-				title: `Round 1: ${rounds[1]?.roundName || "Code Typing"} (${rounds[1]?.durationMs / 60000 || 15
-					} minutes)`,
-				content: `You will be presented with a code snippet. Type it exactly as shown, including all whitespace, indentation, and special characters. Your score is based on words per minute (WPM: ${rounds[1]?.scoringFormula.wpmWeight * 100 || 30
-					}%) and accuracy (${rounds[1]?.scoringFormula.accuracyWeight * 100 || 70
-					}%). Time remaining provides a 0-${rounds[1]?.scoringFormula.speedBonusMax || 5
-					}% bonus.`,
+				title: `Round 1: ${rounds[1]?.roundName || "Code Typing"} (${
+					rounds[1]?.durationMs / 60000 || 15
+				} minutes)`,
+				content: `You will be presented with a code snippet. Type it exactly as shown, including all whitespace, indentation, and special characters. Your score is based on words per minute (WPM: ${
+					rounds[1]?.scoringFormula.wpmWeight * 100 || 30
+				}%) and accuracy (${
+					rounds[1]?.scoringFormula.accuracyWeight * 100 || 70
+				}%). Time remaining provides a 0-${
+					rounds[1]?.scoringFormula.speedBonusMax || 5
+				}% bonus.`,
 			},
 			{
-				title: `Round 2: ${rounds[2]?.roundName || "Error Fixing"} (${rounds[2]?.durationMs / 60000 || 15
-					} minutes)`,
-				content: `A buggy code snippet is displayed. You must type the corrected version exactly. Accuracy is heavily weighted (${rounds[2]?.scoringFormula.accuracyWeight * 100 || 80
-					}%). Speed has a minor impact (${rounds[2]?.scoringFormula.wpmWeight * 100 || 20
-					}%). Time remaining provides a 0-${rounds[2]?.scoringFormula.speedBonusMax || 10
-					}% bonus.`,
+				title: `Round 2: ${rounds[2]?.roundName || "Error Fixing"} (${
+					rounds[2]?.durationMs / 60000 || 15
+				} minutes)`,
+				content: `A buggy code snippet is displayed. You must type the corrected version exactly. Accuracy is heavily weighted (${
+					rounds[2]?.scoringFormula.accuracyWeight * 100 || 80
+				}%). Speed has a minor impact (${
+					rounds[2]?.scoringFormula.wpmWeight * 100 || 20
+				}%). Time remaining provides a 0-${
+					rounds[2]?.scoringFormula.speedBonusMax || 10
+				}% bonus.`,
 			},
 			{
-				title: `Round 3: ${rounds[3]?.roundName || "Memory Typing"} (${rounds[3]?.durationMs / 60000 || 15
-					} minutes total)`,
-				content: `Phase A (30s): Memorize the displayed words. Phase B (${(rounds[3]?.durationMs - 30000) / 60000 || 14.5
-					}m): Type the words you remember. Score is based on: correct words recalled (50%), accuracy (${rounds[3]?.scoringFormula.accuracyWeight * 100 || 50
-					}%), and typing speed (${rounds[3]?.scoringFormula.wpmWeight * 100 || 50
-					}%).`,
+				title: `Round 3: ${rounds[3]?.roundName || "Memory Typing"} (${
+					rounds[3]?.durationMs / 60000 || 15
+				} minutes total)`,
+				content: `Phase A (30s): Memorize the displayed words. Phase B (${
+					(rounds[3]?.durationMs - 30000) / 60000 || 14.5
+				}m): Type the words you remember. Score is based on: correct words recalled (50%), accuracy (${
+					rounds[3]?.scoringFormula.accuracyWeight * 100 || 50
+				}%), and typing speed (${
+					rounds[3]?.scoringFormula.wpmWeight * 100 || 50
+				}%).`,
 			},
 			{
 				title: "Scoring & Leaderboard",
@@ -267,21 +308,27 @@ export default function Home() {
 					</Card>
 				)}
 
-				{/* Current Time */}
+				{/* Time Until Competition Starts */}
 				<Card>
 					<CardContent className="pt-6 text-center space-y-4">
-						<H2 className="border-0">Current Time</H2>
+						<H2 className="border-0">
+							{competitionState.beforeStart
+								? "Time Until Competition Starts"
+								: competitionState.active
+								? "Competition Status"
+								: "Competition Status"}
+						</H2>
 						<p className="text-6xl font-mono font-bold text-foreground">
-							{time}
+							{timeUntilStart}
 						</p>
 						<Muted>
 							{competitionState.active
 								? "Competition is live. You can start now."
 								: competitionState.beforeStart
-									? `Competition starts at ${new Date(
+								? `Competition starts at ${new Date(
 										competitionState.startTime
-									).toLocaleTimeString()}`
-									: "Competition has ended"}
+								  ).toLocaleTimeString()}`
+								: "Competition has ended"}
 						</Muted>
 					</CardContent>
 				</Card>
@@ -304,8 +351,8 @@ export default function Home() {
 						{competitionState.active
 							? "Start Competition"
 							: competitionState.beforeStart
-								? "Waiting for Competition Start"
-								: "Competition Ended"}
+							? "Waiting for Competition Start"
+							: "Competition Ended"}
 					</Button>
 				</div>
 
@@ -349,11 +396,13 @@ export default function Home() {
 								</ul>
 							</div>
 						) : (
-							<div className="flex justify-center py-4"><Spinner /></div>
+							<div className="flex justify-center py-4">
+								<Spinner />
+							</div>
 						)}
 					</CardContent>
 				</Card>
 			</div>
-		</div >
+		</div>
 	);
 }

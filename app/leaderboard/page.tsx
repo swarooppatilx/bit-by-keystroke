@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,6 +20,8 @@ export default function LeaderboardPage() {
     const router = useRouter();
     const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const inFlightRef = useRef(false);
 
     // Initialize user from localStorage synchronously to avoid setState in effect
     const [user] = useState<{ id: string; name: string; prn: string } | null>(() => {
@@ -40,17 +42,33 @@ export default function LeaderboardPage() {
             return;
         }
 
-        fetchLeaderboard();
+        // Initial load + poll every 10 seconds while this page is open.
+        void fetchLeaderboard();
+
+        if (pollingRef.current) clearInterval(pollingRef.current);
+        pollingRef.current = setInterval(() => {
+            void fetchLeaderboard();
+        }, 10000);
+
+        return () => {
+            if (pollingRef.current) {
+                clearInterval(pollingRef.current);
+                pollingRef.current = null;
+            }
+        };
     }, [user, router]);
 
     const fetchLeaderboard = async () => {
+        if (inFlightRef.current) return;
+        inFlightRef.current = true;
         try {
-            const res = await fetch("/api/leaderboard");
+            const res = await fetch("/api/leaderboard", { cache: "no-store" });
             const data = await res.json();
             setLeaderboard(data.leaderboard || []);
         } catch (error) {
             console.error("Failed to fetch leaderboard:", error);
         } finally {
+            inFlightRef.current = false;
             setIsLoading(false);
         }
     };
