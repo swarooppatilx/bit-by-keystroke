@@ -13,6 +13,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { H2, H3, P, Muted } from "@/components/ui/typography";
 import { ServerTimer } from "@/components/ServerTimer";
 import Logo from "@/components/ui/Logo";
+import AcmLogo from "@/components/ui/AcmLogo";
 import { GameConfig } from "@/models/Admin";
 
 interface ServerTimeResponse {
@@ -222,6 +223,10 @@ export default function Home() {
 				</DialogContent>
 			</Dialog>
 
+			<div className="fixed top-6 left-6 z-40">
+				<AcmLogo />
+			</div>
+
 			<div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
 				{/* Header */}
 				<div className="flex justify-between items-center">
@@ -337,6 +342,6 @@ export default function Home() {
 					</CardContent>
 				</Card>
 			</div>
-		</div>
+		</div >
 	);
 }

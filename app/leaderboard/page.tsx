@@ -117,7 +117,7 @@ export default function LeaderboardPage() {
                     </CardHeader>
                     <CardContent>
                         {leaderboard.length > 0 ? (
-                            <div className="overflow-x-auto max-h-[600px] overflow-y-auto">
+                            <div className="overflow-x-auto max-h-150 overflow-y-auto">
                                 <Table>
                                     <TableHeader className="sticky top-0 bg-card z-10">
                                         <TableRow>

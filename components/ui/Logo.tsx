@@ -16,7 +16,7 @@ export default function Logo() {
 	if (!mounted) {
 		return (
 			<Image
-				src={"logo.svg"}
+				src={"/logo.svg"}
 				alt="Bit By Keystrokes Logo"
 				height={100}
 				width={120}
@@ -26,7 +26,7 @@ export default function Logo() {
 
 	return (
 		<Image
-			src={resolvedTheme === "dark" ? "logo-dark.svg" : "logo.svg"}
+			src={resolvedTheme === "dark" ? "/logo-light.svg" : "/logo.svg"}
 			alt="Bit By Keystrokes Logo"
 			height={100}
 			width={120}
