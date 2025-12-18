@@ -117,14 +117,14 @@ export default function LeaderboardPage() {
                     </CardHeader>
                     <CardContent>
                         {leaderboard.length > 0 ? (
-                            <div className="overflow-x-auto">
+                            <div className="overflow-x-auto max-h-[600px] overflow-y-auto">
                                 <Table>
-                                    <TableHeader>
+                                    <TableHeader className="sticky top-0 bg-card z-10">
                                         <TableRow>
-                                            <TableHead className="w-20">Rank</TableHead>
-                                            <TableHead>Name</TableHead>
-                                            <TableHead>PRN</TableHead>
-                                            <TableHead className="text-right">Total Score</TableHead>
+                                            <TableHead className="w-20 bg-card">Rank</TableHead>
+                                            <TableHead className="bg-card">Name</TableHead>
+                                            <TableHead className="bg-card">PRN</TableHead>
+                                            <TableHead className="text-right bg-card">Total Score</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
@@ -155,23 +155,6 @@ export default function LeaderboardPage() {
                         ) : (
                             <Muted>No results available yet.</Muted>
                         )}
-                    </CardContent>
-                </Card>
-
-                {/* Next Steps Card */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle>What's Next?</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <ul className="space-y-2 text-sm">
-                            <li>Check your ranking on the leaderboard</li>
-                            <li>Share your results with friends</li>
-                            <li>Return to Home to take the competition again</li>
-                        </ul>
-                        <Button onClick={handleRestart} className="w-full">
-                            Return to Home
-                        </Button>
                     </CardContent>
                 </Card>
             </div>
