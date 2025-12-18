@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/toast";
 import { H3, Muted } from "@/components/ui/typography";
+import { adminFetch } from "@/lib/adminAuthClient";
 
 interface ContentEditorProps {
 	onUpdate: () => void;
@@ -21,29 +22,47 @@ export function ContentEditor({ onUpdate }: ContentEditorProps) {
 	const { addToast } = useToast();
 
 	// Fetch current content
-	useState(() => {
-		Promise.all([
-			fetch("/api/competition/assets?type=boot").then((r) => r.json()),
-			fetch("/api/competition/assets?type=code").then((r) => r.json()),
-			fetch("/api/competition/assets?type=error").then((r) => r.json()),
-			fetch("/api/competition/assets?type=errorCode").then((r) => r.json()),
-			fetch("/api/competition/assets?type=memory").then((r) => r.json()),
-		]).then(([boot, code, error, errorCode, memory]) => {
-			setBootText(boot.asset);
-			setCodeText(code.asset);
-			setErrorText(error.asset);
-			setErrorCodeText(errorCode.asset);
-			setMemoryWords(
-				Array.isArray(memory.asset) ? memory.asset.join("\n") : memory.asset
-			);
-		});
-	});
+	useEffect(() => {
+		let cancelled = false;
+		(async () => {
+			try {
+				const [boot, code, error, errorCode, memory] = await Promise.all([
+					fetch("/api/competition/assets?type=boot").then((r) => r.json()),
+					fetch("/api/competition/assets?type=code").then((r) => r.json()),
+					fetch("/api/competition/assets?type=error").then((r) => r.json()),
+					fetch("/api/competition/assets?type=errorCode").then((r) => r.json()),
+					fetch("/api/competition/assets?type=memory").then((r) => r.json()),
+				]);
+
+				if (cancelled) return;
+				setBootText(boot.asset);
+				setCodeText(code.asset);
+				setErrorText(error.asset);
+				setErrorCodeText(errorCode.asset);
+				setMemoryWords(
+					Array.isArray(memory.asset) ? memory.asset.join("\n") : memory.asset
+				);
+			} catch (error) {
+				if (cancelled) return;
+				console.error("Failed to load assets:", error);
+				addToast({
+					title: "Error",
+					description: "Failed to load round content",
+					variant: "error",
+				});
+			}
+		})();
+
+		return () => {
+			cancelled = true;
+		};
+	}, [addToast]);
 
 	const handleSave = async (type: string, content: string) => {
 		setLoading(true);
 
 		try {
-			const res = await fetch("/api/competition/assets", {
+			const res = await adminFetch("/api/competition/assets", {
 				method: "PUT",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({

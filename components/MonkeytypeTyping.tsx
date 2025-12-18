@@ -19,14 +19,14 @@ export function MonkeytypeTyping({
 	disabled = false,
 }: MonkeytypeTypingProps) {
 	const [typedText, setTypedText] = useState("");
-	const [startTime, setStartTime] = useState<number | null>(null);
+	const startTimeRef = useRef<number | null>(null);
 	const inputRef = useRef<HTMLTextAreaElement>(null);
 	const completedRef = useRef(false);
 
 	// Reset state when text changes (e.g., refresh button in Round 0)
 	useEffect(() => {
 		setTypedText("");
-		setStartTime(null);
+		startTimeRef.current = null;
 		completedRef.current = false;
 	}, [text]);
 
@@ -53,14 +53,15 @@ export function MonkeytypeTyping({
 	const handleChange = (value: string) => {
 		if (disabled) return;
 
-		if (!startTime) {
-			setStartTime(Date.now());
+		if (startTimeRef.current === null) {
+			startTimeRef.current = Date.now();
 		}
 
 		setTypedText(value);
 
 		// Calculate WPM and accuracy
-		const elapsedMinutes = startTime ? (Date.now() - startTime) / 60000 : 0;
+		const startedAt = startTimeRef.current;
+		const elapsedMinutes = startedAt ? (Date.now() - startedAt) / 60000 : 0;
 
 		let correctChars = 0;
 		for (let i = 0; i < value.length && i < text.length; i++) {
@@ -86,7 +87,7 @@ export function MonkeytypeTyping({
 		let currentLine = 0;
 
 		text.split("").forEach((char, index) => {
-			let colorClass = "text-[hsl(var(--typing-untyped))]"; // Untyped
+			let colorClass = "text-muted-foreground"; // Untyped
 			let bgClass = "";
 			let displayChar = char;
 
@@ -95,15 +96,15 @@ export function MonkeytypeTyping({
 					typedText[index] === char ||
 					(typedText[index] == "-" && char == "\u2011")
 				) {
-					colorClass = "text-[hsl(var(--typing-correct))] font-semibold"; // Correct - green
+					colorClass = "text-success font-semibold"; // Correct - green
 				} else {
-					colorClass = "text-[hsl(var(--typing-incorrect))] font-semibold"; // Error - red
-					bgClass = "bg-[hsl(var(--typing-incorrect))]/20";
+					colorClass = "text-destructive font-semibold"; // Error - red
+					bgClass = "bg-destructive/20";
 					displayChar = typedText[index]; // Show what was actually typed
 				}
 			} else if (index === typedText.length) {
 				// Current character to be typed - add cursor
-				bgClass = "bg-[hsl(var(--typing-cursor))]/30";
+				bgClass = "bg-accent/30";
 			}
 
 			// Handle special characters for display

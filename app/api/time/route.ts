@@ -54,37 +54,59 @@ export async function GET(request: Request) {
             config;
 
         const startTime = competitionStartTime;
-        const endTime = competitionEndTime;
+        const configuredEndTime = competitionEndTime;
 
-        // Check if competition is active
-        const competitionActive = now >= startTime &&
-            now < endTime;
+        const WAITING_PERIOD =
+            typeof (config as { waitingPeriodMs?: unknown }).waitingPeriodMs ===
+                "number"
+                ? Math.max(
+                    0,
+                    (config as { waitingPeriodMs: number }).waitingPeriodMs
+                )
+                : 30000;
+        const scheduleDuration = (roundConfigs as Array<{ durationMs: number }>)
+            .reduce(
+                (sum: number, round) =>
+                    sum + WAITING_PERIOD + (round.durationMs || 0),
+                0,
+            );
+        const scheduleEndTime = startTime + scheduleDuration;
+        const endTime = Math.min(configuredEndTime, scheduleEndTime);
+
+        // Check if competition is active (based on schedule)
         const beforeStart = now < startTime;
         const afterEnd = now >= endTime;
+        const competitionActive = !beforeStart && !afterEnd;
 
         let currentRound = 0;
         let timeRemainingInRound = 0;
         let message = "";
         let isWaitingPhase = false;
-        const WAITING_PERIOD = 30000; // 30 seconds in milliseconds
+        let nextTransitionUnixMs: number | null = null;
 
         if (beforeStart) {
             message = "Competition has not started yet";
             currentRound = 0;
             timeRemainingInRound = 0;
+            nextTransitionUnixMs = startTime;
         } else if (afterEnd) {
             message = "Competition has ended";
             currentRound = roundConfigs.length - 1;
             timeRemainingInRound = 0;
+            nextTransitionUnixMs = null;
         } else {
-            // Calculate which round we're in (with 30s waiting period per round)
+            // Calculate which round we're in (with configurable waiting period per round)
             const elapsed = now - startTime;
             let accumulatedTime = 0;
 
             for (let i = 0; i < roundConfigs.length; i++) {
                 const roundDuration = roundConfigs[i].durationMs;
                 const totalRoundTime = WAITING_PERIOD + roundDuration;
+                const roundStartOffset = accumulatedTime;
                 accumulatedTime += totalRoundTime;
+                const roundStartUnixMs = startTime + roundStartOffset;
+                const typingStartUnixMs = roundStartUnixMs + WAITING_PERIOD;
+                const roundEndUnixMs = roundStartUnixMs + totalRoundTime;
 
                 if (elapsed < accumulatedTime) {
                     currentRound = i;
@@ -96,20 +118,29 @@ export async function GET(request: Request) {
                         isWaitingPhase = true;
                         timeRemainingInRound = WAITING_PERIOD - timeIntoRound;
                         message = `Round ${i} - Reading period`;
+                        nextTransitionUnixMs = Math.min(
+                            typingStartUnixMs,
+                            endTime,
+                        );
                     } else {
                         isWaitingPhase = false;
                         timeRemainingInRound = accumulatedTime - elapsed;
                         message = "";
+                        nextTransitionUnixMs = Math.min(
+                            roundEndUnixMs,
+                            endTime,
+                        );
                     }
                     break;
                 }
             }
 
-            // If we've gone past all rounds
+            // If we've gone past all rounds, treat as ended (even if configuredEndTime is later)
             if (elapsed >= accumulatedTime) {
-                currentRound = roundConfigs.length - 1;
+                currentRound = Math.max(0, roundConfigs.length - 1);
                 timeRemainingInRound = 0;
                 message = "All rounds completed";
+                nextTransitionUnixMs = endTime;
             }
         }
 
@@ -127,6 +158,7 @@ export async function GET(request: Request) {
                 totalRounds: roundConfigs.length,
                 message,
                 isWaitingPhase,
+                nextTransitionUnixMs,
             },
             {
                 headers: {

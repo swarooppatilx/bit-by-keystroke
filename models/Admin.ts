@@ -17,6 +17,7 @@ export interface GameConfig {
     competitionEndTime: number; // unix timestamp
     maxRounds: number;
     roundConfigs: RoundConfig[];
+    waitingPeriodMs: number; // ms between rounds (reading/waiting phase)
     copyCasteDisabled: boolean;
     tabSwitchDisqualification: boolean;
     serverSyncInterval: number; // ms
@@ -30,6 +31,7 @@ const gameConfigSchema = new mongoose.Schema<GameConfig>(
         competitionStartTime: { type: Number, required: true },
         competitionEndTime: { type: Number, required: true },
         maxRounds: { type: Number, required: true, default: 4 },
+        waitingPeriodMs: { type: Number, required: true, default: 30000 },
         roundConfigs: [
             {
                 roundNumber: { type: Number, required: true },

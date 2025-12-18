@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
 	Dialog,
@@ -33,6 +33,7 @@ interface ServerTimeResponse {
 	currentRound: number;
 	timeRemainingInRound: number;
 	totalRounds: number;
+	nextTransitionUnixMs?: number | null;
 	message?: string;
 	isWaitingPhase?: boolean;
 }
@@ -58,9 +59,18 @@ export default function CompetitionPage() {
 	const [currentRound, setCurrentRound] = useState<Round>(0);
 	const [serverTimeRemaining, setServerTimeRemaining] = useState(0);
 	const [localTimeRemaining, setLocalTimeRemaining] = useState(0);
-	const [serverUnixTime, setServerUnixTime] = useState(0);
+	// Server time is tracked via serverTimeBaseRef for drift-safe UX.
+	const serverTimeBaseRef = useRef<{
+		serverUnix: number;
+		clientAtSync: number;
+	}>({ serverUnix: 0, clientAtSync: 0 });
 	const [isWaitingPhase, setIsWaitingPhase] = useState(false);
+	const isWaitingPhaseRef = useRef(false);
+	useEffect(() => {
+		isWaitingPhaseRef.current = isWaitingPhase;
+	}, [isWaitingPhase]);
 	const lastSyncedRoundRef = useRef<Round>(0);
+	const verifyingRoundEndRef = useRef<Round | null>(null);
 	const [competitionState, setCompetitionState] = useState<{
 		active: boolean;
 		beforeStart: boolean;
@@ -131,10 +141,23 @@ export default function CompetitionPage() {
 			typedText: "",
 			originalText: "",
 			showIntro: true,
-			memoryPhase: "typing",
+			memoryPhase: "memorizing",
 			isCompleted: false,
 		},
 	});
+
+	const memoryOriginalText = roundStates[3].originalText;
+	const memoryWords = useMemo(() => {
+		return memoryOriginalText
+			.split("\n")
+			.map((w) => w.trim())
+			.filter(Boolean);
+	}, [memoryOriginalText]);
+	const [round0RefreshCounter, setRound0RefreshCounter] = useState(0);
+	const roundStatesRef = useRef(roundStates);
+	useEffect(() => {
+		roundStatesRef.current = roundStates;
+	}, [roundStates]);
 
 	const [user] = useState<{ id: string; name: string; prn: string } | null>(
 		() => {
@@ -149,11 +172,15 @@ export default function CompetitionPage() {
 	);
 
 	// Fetch server time and sync competition state
-	const syncServerTime = async () => {
+	const syncServerTime = async (): Promise<ServerTimeResponse | null> => {
 		try {
-			const res = await fetch("/api/time");
+			const res = await fetch("/api/time", { cache: "no-store" });
 			if (!res.ok) throw new Error("Failed to fetch server time");
 			const data: ServerTimeResponse = await res.json();
+			const serverRound = Math.min(
+				3,
+				Math.max(0, Number(data.currentRound))
+			) as Round;
 
 			setCompetitionState({
 				active: data.competitionActive,
@@ -165,25 +192,33 @@ export default function CompetitionPage() {
 			// Sync current round with server - only update if it's actually a different round
 			if (
 				data.competitionActive &&
-				data.currentRound !== lastSyncedRoundRef.current
+				serverRound !== lastSyncedRoundRef.current
 			) {
-				const newRound = data.currentRound as Round;
+				const newRound = serverRound;
 				lastSyncedRoundRef.current = newRound;
 				setCurrentRound(newRound);
 				fetchRoundAsset(newRound);
 				setRoundStates((prev) => ({
 					...prev,
-					[newRound]: { ...prev[newRound], showIntro: true },
+					[newRound]: {
+						...prev[newRound],
+						showIntro: true,
+						...(newRound === 3 ? { memoryPhase: "memorizing" } : {}),
+					},
 				}));
 			}
 
 			// Update server time remaining
 			setServerTimeRemaining(data.timeRemainingInRound);
 			setLocalTimeRemaining(data.timeRemainingInRound);
-			setServerUnixTime(data.unix);
+			// Update server time base for drift-safe client-side estimation
+			serverTimeBaseRef.current = {
+				serverUnix: data.unix,
+				clientAtSync: Date.now(),
+			};
 
 			// Handle waiting phase transitions - auto-show/hide intro dialog
-			const wasWaitingPhase = isWaitingPhase;
+			const wasWaitingPhase = isWaitingPhaseRef.current;
 			const nowWaitingPhase = data.isWaitingPhase || false;
 			setIsWaitingPhase(nowWaitingPhase);
 
@@ -193,7 +228,7 @@ export default function CompetitionPage() {
 				fetchGameConfig();
 				setRoundStates((prev) => ({
 					...prev,
-					[currentRound]: { ...prev[currentRound], showIntro: true },
+					[serverRound]: { ...prev[serverRound], showIntro: true },
 				}));
 			}
 
@@ -201,12 +236,57 @@ export default function CompetitionPage() {
 			if (wasWaitingPhase && !nowWaitingPhase) {
 				setRoundStates((prev) => ({
 					...prev,
-					[currentRound]: { ...prev[currentRound], showIntro: false },
+					[serverRound]: { ...prev[serverRound], showIntro: false },
 				}));
 			}
+
+			return data;
 		} catch (error) {
 			console.error("Failed to sync server time:", error);
+			return null;
 		}
+	};
+
+	const verifyAndCompleteRound = async (round: Round) => {
+		// Dedupe: RoundTimer can only fire once, but guard anyway.
+		if (verifyingRoundEndRef.current === round) return;
+		const state = roundStatesRef.current[round];
+		if (state.isCompleted || state.submissionStatus === "submitting") return;
+
+		verifyingRoundEndRef.current = round;
+		try {
+			const res = await fetch("/api/time", { cache: "no-store" });
+			if (!res.ok) throw new Error("Failed to verify server time");
+			const data: ServerTimeResponse = await res.json();
+			const serverRound = Math.min(
+				3,
+				Math.max(0, Number(data.currentRound))
+			) as Round;
+
+			// Server-authoritative decision: only submit when the server indicates we've
+			// moved past this round OR the server says this round has no remaining typing time.
+			const movedPastRound = serverRound > round;
+			const endedCompetition = Boolean(data.afterEnd);
+			const endedThisRound =
+				!data.isWaitingPhase &&
+				serverRound === round &&
+				Number(data.timeRemainingInRound) <= 0;
+
+			if (movedPastRound || endedCompetition || endedThisRound) {
+				await handleRoundComplete(round);
+			}
+		} catch (error) {
+			// If verification fails, do NOT submit blindly. We'll retry via the 1s poll.
+			console.error("Failed to verify round end:", error);
+		} finally {
+			verifyingRoundEndRef.current = null;
+		}
+	};
+
+	const getEstimatedServerTime = () => {
+		const base = serverTimeBaseRef.current;
+		if (!base.serverUnix) return Date.now();
+		return base.serverUnix + (Date.now() - base.clientAtSync);
 	};
 
 	// Fetch game configuration
@@ -260,30 +340,92 @@ export default function CompetitionPage() {
 
 	useEffect(() => {
 		fetchGameConfig();
-		syncServerTime();
 
-		// Sync server time every 10 seconds
-		const interval = setInterval(syncServerTime, 10000);
-		return () => clearInterval(interval);
+		const BASE_POLL_MS = 10000;
+		let intervalId: ReturnType<typeof setInterval> | null = null;
+		let transitionTimeoutId: ReturnType<typeof setTimeout> | null = null;
+		let disposed = false;
+
+		const clearTimers = () => {
+			if (intervalId) {
+				clearInterval(intervalId);
+				intervalId = null;
+			}
+			if (transitionTimeoutId) {
+				clearTimeout(transitionTimeoutId);
+				transitionTimeoutId = null;
+			}
+		};
+
+		const scheduleNextTransitionSync = (
+			nextTransitionUnixMs?: number | null
+		) => {
+			if (!nextTransitionUnixMs) return;
+			if (transitionTimeoutId) {
+				clearTimeout(transitionTimeoutId);
+				transitionTimeoutId = null;
+			}
+
+			const estimatedServerNow = getEstimatedServerTime();
+			// Fire slightly after the boundary to let the server-side state flip.
+			const delayMs = Math.max(
+				0,
+				nextTransitionUnixMs - estimatedServerNow + 75
+			);
+			transitionTimeoutId = setTimeout(() => {
+				if (disposed) return;
+				void tickSync();
+			}, delayMs);
+		};
+
+		const tickSync = async () => {
+			const data = await syncServerTime();
+			scheduleNextTransitionSync(data?.nextTransitionUnixMs ?? null);
+		};
+
+		const startSyncing = () => {
+			clearTimers();
+			void tickSync();
+			intervalId = setInterval(() => {
+				void tickSync();
+			}, BASE_POLL_MS);
+		};
+
+		const stopSyncing = () => {
+			clearTimers();
+		};
+
+		const onVisibilityChange = () => {
+			if (document.visibilityState === "visible") {
+				startSyncing();
+			} else {
+				stopSyncing();
+			}
+		};
+
+		startSyncing();
+		document.addEventListener("visibilitychange", onVisibilityChange);
+
+		return () => {
+			disposed = true;
+			document.removeEventListener("visibilitychange", onVisibilityChange);
+			clearTimers();
+		};
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
+
+	// End-of-competition UX: let the server be authoritative.
+	useEffect(() => {
+		if (competitionState.afterEnd) {
+			router.push("/leaderboard");
+		}
+	}, [competitionState.afterEnd, router]);
 
 	// Local countdown timer for smooth UI updates
 	useEffect(() => {
 		const interval = setInterval(() => {
 			setLocalTimeRemaining((prev) => {
-				const newTime = Math.max(0, prev - 1000);
-
-				// Automatically end waiting phase when countdown reaches 0
-				if (isWaitingPhase && prev > 0 && newTime === 0) {
-					setIsWaitingPhase(false);
-					setRoundStates((prevStates) => ({
-						...prevStates,
-						[currentRound]: { ...prevStates[currentRound], showIntro: false },
-					}));
-				}
-
-				return newTime;
+				return Math.max(0, prev - 1000);
 			});
 		}, 1000);
 		return () => clearInterval(interval);
@@ -345,37 +487,6 @@ export default function CompetitionPage() {
 		fetchRoundAsset(currentRound);
 	}, [user, router, currentRound]);
 
-	// Memory round: Switch based on server-synced time remaining
-	useEffect(() => {
-		if (currentRound === 3 && !roundStates[3].showIntro) {
-			const roundDuration = roundDurations[3];
-			const elapsedTime = roundDuration - serverTimeRemaining;
-			const memorizePhaseEndTime = 30000; // 30 seconds
-
-			// Switch to memorizing at start of round
-			if (
-				elapsedTime < memorizePhaseEndTime &&
-				roundStates[3].memoryPhase !== "memorizing"
-			) {
-				setRoundStates((prev) => ({
-					...prev,
-					3: { ...prev[3], memoryPhase: "memorizing" },
-				}));
-			}
-
-			// Switch to typing after 30 seconds have elapsed
-			if (
-				elapsedTime >= memorizePhaseEndTime &&
-				roundStates[3].memoryPhase !== "typing"
-			) {
-				setRoundStates((prev) => ({
-					...prev,
-					3: { ...prev[3], memoryPhase: "typing" },
-				}));
-			}
-		}
-	}, [currentRound, serverTimeRemaining, roundStates, roundDurations]);
-
 	const updateRoundMetrics = (round: Round, timeRemaining: number) => {
 		setRoundStates((prev) => {
 			const newState = {
@@ -388,9 +499,16 @@ export default function CompetitionPage() {
 				const roundDuration = roundDurations[3];
 				const elapsedTime = roundDuration - timeRemaining;
 				const memorizePhaseEndTime = 30000; // 30 seconds
-
-				if (elapsedTime < memorizePhaseEndTime) {
-					newState[3] = { ...newState[3], memoryPhase: "memorizing" };
+				const prevPhase = prev[3].memoryPhase;
+				// Forward-only transition to prevent flicker if sync jitter crosses the boundary.
+				if (prevPhase !== "typing") {
+					newState[3] = {
+						...newState[3],
+						memoryPhase:
+							elapsedTime >= memorizePhaseEndTime
+								? "typing"
+								: "memorizing",
+					};
 				} else {
 					newState[3] = { ...newState[3], memoryPhase: "typing" };
 				}
@@ -524,8 +642,12 @@ export default function CompetitionPage() {
 	const handleRefreshRound0 = async () => {
 		// Fetch a new random boot text
 		try {
-			const res = await fetch("/api/competition/assets?type=boot");
+			const res = await fetch(
+				`/api/competition/assets?type=boot&nonce=${Date.now()}`,
+				{ cache: "no-store" }
+			);
 			const data = await res.json();
+			setRound0RefreshCounter((c) => c + 1);
 
 			setRoundStates((prev) => ({
 				...prev,
@@ -546,7 +668,7 @@ export default function CompetitionPage() {
 	};
 
 	const handleRoundComplete = async (round: Round) => {
-		const state = roundStates[round];
+		const state = roundStatesRef.current[round];
 
 		// Mark timer as expired to trigger forced completion in components
 		setRoundStates((prev) => ({
@@ -590,17 +712,10 @@ export default function CompetitionPage() {
 			}
 		}
 
-		if (round < 3) {
-			const nextRound = (round + 1) as Round;
-			setCurrentRound(nextRound);
-			fetchRoundAsset(nextRound);
-			setRoundStates((prev) => ({
-				...prev,
-				[nextRound]: { ...prev[nextRound], showIntro: true },
-			}));
-		} else {
-			router.push("/leaderboard");
-		}
+		// Do NOT advance rounds locally.
+		// The server time endpoint determines the active round and waiting phase.
+		// This prevents clients from getting ahead/behind and avoids cascading
+		// into immediate timer completions (a common cause of sudden leaderboard jumps).
 	};
 
 	if (!user) return null;
@@ -860,19 +975,21 @@ export default function CompetitionPage() {
 							</Card>
 						</div>
 						{/* Timer with Progress */}
-						<Card>
-							<CardContent className="p-4">
-								<RoundTimer
-									key={`timer-${currentRound}-${roundDurations[currentRound]}`}
-									serverTimeRemaining={serverTimeRemaining}
-									durationMs={roundDurations[currentRound]}
-									onTimeUpdate={(remaining) =>
-										updateRoundMetrics(currentRound, remaining)
-									}
-									onComplete={() => handleRoundComplete(currentRound)}
-								/>
-							</CardContent>
-						</Card>
+						{serverTimeRemaining > 0 && (
+							<Card>
+								<CardContent className="p-4">
+									<RoundTimer
+										key={`timer-${currentRound}-${roundDurations[currentRound]}`}
+										serverTimeRemaining={serverTimeRemaining}
+										durationMs={roundDurations[currentRound]}
+										onTimeUpdate={(remaining) =>
+											updateRoundMetrics(currentRound, remaining)
+										}
+										onComplete={() => verifyAndCompleteRound(currentRound)}
+									/>
+								</CardContent>
+							</Card>
+						)}
 						{(currentRound === 0 || currentRound === 1) &&
 							state.originalText && (
 								<>
@@ -912,10 +1029,9 @@ export default function CompetitionPage() {
 										</Card>
 									)}
 									<MonkeytypeTyping
-										key={`monkeytype-${currentRound}-${state.originalText.slice(
-											0,
-											20
-										)}`}
+										key={`monkeytype-${currentRound}-${
+											currentRound === 0 ? round0RefreshCounter : ""
+										}-${state.originalText.slice(0, 20)}`}
 										text={state.originalText.replace("-", "\u2011")}
 										onTypingChange={handleTypingChange}
 										onComplete={handleTypingComplete}
@@ -1058,25 +1174,13 @@ export default function CompetitionPage() {
 								{state.memoryPhase === "memorizing" && (
 									<Card>
 										<CardContent className="p-8">
-											<div className="flex justify-between items-center mb-6">
+											<div className="mb-6">
 												<P className="text-center">
 													Memorize these words (30 seconds)
 												</P>
-												<Button
-													variant="outline"
-													size="sm"
-													onClick={() =>
-														setRoundStates((prev) => ({
-															...prev,
-															3: { ...prev[3], memoryPhase: "typing" },
-														}))
-													}
-												>
-													Skip to Typing
-												</Button>
 											</div>
 											<div className="grid grid-cols-4 md:grid-cols-6 gap-4 select-none">
-												{state.originalText.split("\n").map((word, idx) => (
+												{memoryWords.map((word, idx) => (
 													<div
 														key={idx}
 														className="bg-muted-background p-4 rounded-lg text-center font-semibold pointer-events-none"
@@ -1133,7 +1237,7 @@ export default function CompetitionPage() {
 										>
 											<MemoryType
 												key="memory-type-round-3"
-												wordList={state.originalText.split("\n")}
+												wordList={memoryWords}
 												onTypingChange={handleMemoryTypingChange}
 												onComplete={handleTypingComplete}
 												disabled={
@@ -1143,7 +1247,7 @@ export default function CompetitionPage() {
 												}
 												orderMatters={memoryOrderMatters}
 												forceComplete={state.timerExpired}
-												serverTime={serverUnixTime}
+												getServerTime={getEstimatedServerTime}
 											/>
 										</div>
 									</>

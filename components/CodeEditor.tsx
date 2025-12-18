@@ -36,12 +36,6 @@ export function CodeEditor({
 	const startTimeRef = useRef<number | null>(null);
 	const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-	useEffect(() => {
-		if (startTimeRef.current === null) {
-			startTimeRef.current = Date.now();
-		}
-	}, []);
-
 	const normalizeWhitespace = (text: string) => {
 		return text
 			.replace(/\r\n/g, "\n") // Normalize line endings
@@ -97,6 +91,9 @@ export function CodeEditor({
 
 	const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
 		if (disabled || isCompleted) return;
+		if (startTimeRef.current === null) {
+			startTimeRef.current = Date.now();
+		}
 
 		const newCode = e.target.value;
 		setCode(newCode);
@@ -151,7 +148,7 @@ export function CodeEditor({
 				</Muted>
 				<div className="flex items-center gap-2">
 					{isCodePerfect && !isCompleted && (
-						<Muted className="text-xs text-typing-correct font-semibold">
+						<Muted className="text-xs text-green-600 dark:text-green-400 font-semibold">
 							✓ Code matches perfectly!
 						</Muted>
 					)}

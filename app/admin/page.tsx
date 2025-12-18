@@ -12,6 +12,7 @@ import { UsersManager } from "@/components/admin/UsersManager";
 import { AdminLogin } from "@/components/admin/AdminLogin";
 import { RoundConfig, GameConfig } from "@/models/Admin";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { adminFetch } from "@/lib/adminAuthClient";
 
 export default function AdminPage() {
 	const [config, setConfig] = useState<GameConfig | null>(null);
@@ -53,7 +54,7 @@ export default function AdminPage() {
 		if (!config) return;
 
 		try {
-			const res = await fetch("/api/admin/config", {
+			const res = await adminFetch("/api/admin/config", {
 				method: "PUT",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ ...config, ...updatedConfig }),
@@ -90,6 +91,7 @@ export default function AdminPage() {
 	const handleGeneralSettingsUpdate = (settings: {
 		competitionStartTime: number;
 		competitionEndTime: number;
+		waitingPeriodMs: number;
 		copyCasteDisabled: boolean;
 		tabSwitchDisqualification: boolean;
 		serverSyncInterval: number;
@@ -112,9 +114,6 @@ export default function AdminPage() {
 				<P className="text-muted-foreground">Checking authentication...</P>
 			</div>
 		);
-	}
-	if (checkingAuth) {
-		return <LoadingScreen message="Checking authentication..." />;
 	}
 
 	if (!isAuthenticated) {
@@ -207,6 +206,7 @@ export default function AdminPage() {
 						<GeneralSettings
 							competitionStartTime={config.competitionStartTime}
 							competitionEndTime={config.competitionEndTime}
+							waitingPeriodMs={config.waitingPeriodMs ?? 30000}
 							copyCasteDisabled={config.copyCasteDisabled}
 							tabSwitchDisqualification={config.tabSwitchDisqualification}
 							serverSyncInterval={config.serverSyncInterval}

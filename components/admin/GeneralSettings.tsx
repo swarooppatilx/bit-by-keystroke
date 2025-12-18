@@ -9,6 +9,7 @@ import { H3, Muted } from "@/components/ui/typography";
 interface GeneralSettingsProps {
 	competitionStartTime: number;
 	competitionEndTime: number;
+	waitingPeriodMs: number;
 	copyCasteDisabled: boolean;
 	tabSwitchDisqualification: boolean;
 	serverSyncInterval: number;
@@ -18,6 +19,7 @@ interface GeneralSettingsProps {
 	onUpdate: (settings: {
 		competitionStartTime: number;
 		competitionEndTime: number;
+		waitingPeriodMs: number;
 		copyCasteDisabled: boolean;
 		tabSwitchDisqualification: boolean;
 		serverSyncInterval: number;
@@ -31,6 +33,7 @@ export function GeneralSettings(props: GeneralSettingsProps) {
 	const [settings, setSettings] = useState({
 		competitionStartTime: props.competitionStartTime,
 		competitionEndTime: props.competitionEndTime,
+		waitingPeriodMs: props.waitingPeriodMs,
 		copyCasteDisabled: props.copyCasteDisabled,
 		tabSwitchDisqualification: props.tabSwitchDisqualification,
 		serverSyncInterval: props.serverSyncInterval,
@@ -112,6 +115,29 @@ export function GeneralSettings(props: GeneralSettingsProps) {
 
 				<div className="bg-muted-background p-3 rounded-lg">
 					<Muted>Duration: {duration} minutes</Muted>
+				</div>
+
+				<div className="border-t pt-4">
+					<H3>Timing</H3>
+					<div className="space-y-2 mt-3">
+						<label className="text-sm font-semibold">
+							Waiting / Reading Period (ms)
+						</label>
+						<Input
+							type="number"
+							value={settings.waitingPeriodMs}
+							onChange={(e) =>
+								handleChange(
+									"waitingPeriodMs",
+									Math.max(0, parseInt(e.target.value) || 0)
+								)
+							}
+							placeholder="30000"
+						/>
+						<Muted>
+							How long users can read instructions before each round starts
+						</Muted>
+					</div>
 				</div>
 
 				<div className="border-t pt-4">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,7 +21,7 @@ interface MemoryTypeProps {
 	orderMatters?: boolean;
 	forceComplete?: boolean;
 	maxAttemptsPerWord?: number;
-	serverTime: number;
+	getServerTime: () => number;
 }
 
 interface SubmittedWord {
@@ -42,28 +42,45 @@ export default function MemoryType({
 	orderMatters = false,
 	forceComplete = false,
 	maxAttemptsPerWord = 3,
-	serverTime,
+	getServerTime,
 }: MemoryTypeProps) {
+	const wordListSignature = useMemo(() => {
+		return wordList
+			.map((w) => w.toLowerCase().trim())
+			.filter(Boolean)
+			.join("\n");
+	}, [wordList]);
+
 	const [currentInput, setCurrentInput] = useState("");
 	const [submittedWords, setSubmittedWords] = useState<SubmittedWord[]>([]);
-	const [lastSubmitTime, setLastSubmitTime] = useState<number | null>(null);
 	const [averageCpm, setAverageCpm] = useState(0);
 	const [expectedOrderIndex, setExpectedOrderIndex] = useState(0);
+	const [isCompleted, setIsCompleted] = useState(false);
 	const [attemptsPerPosition, setAttemptsPerPosition] = useState<
 		Map<number, number>
 	>(new Map());
+	const typingStartTimeRef = useRef<number | null>(null);
+	const lastSubmitTimeRef = useRef<number | null>(null);
+	const correctCharsTotalRef = useRef(0);
 	const inputRef = useRef<HTMLInputElement>(null);
 	const completedRef = useRef(false);
-	const hideTimeoutsRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
+	const submittedWordsRef = useRef<SubmittedWord[]>([]);
+	const expectedOrderIndexRef = useRef(0);
+	const attemptsPerPositionRef = useRef<Map<number, number>>(new Map());
+	const hideTimeoutsRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(
+		new Map()
+	);
 	const normalizedWordList = useRef<Set<string>>(
 		new Set(wordList.map((w) => w.toLowerCase().trim()))
 	);
 
+	const interactionDisabled = disabled || forceComplete || isCompleted;
+
 	useEffect(() => {
-		if (!disabled) {
+		if (!interactionDisabled) {
 			inputRef.current?.focus();
 		}
-	}, [disabled]);
+	}, [interactionDisabled]);
 
 	// Cleanup timeouts on unmount
 	useEffect(() => {
@@ -77,9 +94,46 @@ export default function MemoryType({
 	useEffect(() => {
 		// Update word list if it changes
 		normalizedWordList.current = new Set(
-			wordList.map((w) => w.toLowerCase().trim())
+			wordListSignature ? wordListSignature.split("\n") : []
 		);
-	}, [wordList]);
+	}, [wordListSignature]);
+
+	useEffect(() => {
+		submittedWordsRef.current = submittedWords;
+	}, [submittedWords]);
+
+	useEffect(() => {
+		expectedOrderIndexRef.current = expectedOrderIndex;
+	}, [expectedOrderIndex]);
+
+	useEffect(() => {
+		attemptsPerPositionRef.current = attemptsPerPosition;
+	}, [attemptsPerPosition]);
+
+	// Reset state when the word list changes (new round/asset)
+	useEffect(() => {
+		// Clear any pending hide timeouts so they can't fire into the next round.
+		const timeouts = hideTimeoutsRef.current;
+		timeouts.forEach((timeout) => clearTimeout(timeout));
+		timeouts.clear();
+
+		typingStartTimeRef.current = null;
+		lastSubmitTimeRef.current = null;
+		correctCharsTotalRef.current = 0;
+		submittedWordsRef.current = [];
+		expectedOrderIndexRef.current = 0;
+		attemptsPerPositionRef.current = new Map();
+		completedRef.current = false;
+
+		queueMicrotask(() => {
+			setCurrentInput("");
+			setSubmittedWords([]);
+			setAverageCpm(0);
+			setExpectedOrderIndex(0);
+			setAttemptsPerPosition(new Map());
+			setIsCompleted(false);
+		});
+	}, [wordListSignature, orderMatters]);
 
 	const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
 		if (e.key === "Enter" && currentInput.trim()) {
@@ -89,11 +143,11 @@ export default function MemoryType({
 	};
 
 	const submitWord = () => {
-		const currentTime = serverTime;
+		if (interactionDisabled || completedRef.current) return;
 
-		// Initialize last submit time if first word
-		if (!lastSubmitTime) {
-			setLastSubmitTime(currentTime);
+		const currentTime = getServerTime();
+		if (typingStartTimeRef.current === null) {
+			typingStartTimeRef.current = currentTime;
 		}
 		const trimmedWord = currentInput.trim();
 		if (!trimmedWord) return;
@@ -101,23 +155,18 @@ export default function MemoryType({
 		// Case-insensitive comparison
 		const normalizedInput = trimmedWord.toLowerCase();
 
-		// Calculate CPM for this word submission
-		const timeSinceLastSubmit = lastSubmitTime
-			? (currentTime - lastSubmitTime) / 60000
-			: 0; // minutes
-		const wordCpm =
-			timeSinceLastSubmit > 0 ? trimmedWord.length / timeSinceLastSubmit : 0;
-
 		let isCorrect: boolean;
 		let currentAttempts = 0;
+		let nextExpectedOrderIndex = expectedOrderIndexRef.current;
 
 		if (orderMatters) {
 			// In order mode, check if this is the expected next word
-			const expectedWord = wordList[expectedOrderIndex]?.toLowerCase().trim();
+			const expectedWord = wordList[nextExpectedOrderIndex]?.toLowerCase().trim();
 			isCorrect = normalizedInput === expectedWord;
 
 			// Check attempts for this position
-			currentAttempts = attemptsPerPosition.get(expectedOrderIndex) || 0;
+			currentAttempts =
+				attemptsPerPositionRef.current.get(nextExpectedOrderIndex) || 0;
 
 			// Check if max attempts reached for this position
 			if (currentAttempts >= maxAttemptsPerWord) {
@@ -127,18 +176,22 @@ export default function MemoryType({
 			}
 
 			// Increment attempts for this position
-			setAttemptsPerPosition((prev) =>
-				new Map(prev).set(expectedOrderIndex, currentAttempts + 1)
-			);
+			const updatedAttempts = new Map(attemptsPerPositionRef.current);
+			updatedAttempts.set(nextExpectedOrderIndex, currentAttempts + 1);
+			attemptsPerPositionRef.current = updatedAttempts;
+			setAttemptsPerPosition(updatedAttempts);
 
 			if (isCorrect) {
-				setExpectedOrderIndex((prev) => prev + 1);
+				nextExpectedOrderIndex = nextExpectedOrderIndex + 1;
+				expectedOrderIndexRef.current = nextExpectedOrderIndex;
+				setExpectedOrderIndex(nextExpectedOrderIndex);
 			}
 		} else {
 			// In unordered mode, check if word was already submitted
-			const alreadySubmitted = submittedWords.some(
-				(w) => w.word.toLowerCase() === normalizedInput
-			);
+			const alreadySubmitted = submittedWordsRef.current.some((w) => {
+				const normalizedSubmitted = w.word.toLowerCase().trim();
+				return normalizedSubmitted === normalizedInput;
+			});
 
 			if (alreadySubmitted) {
 				setCurrentInput("");
@@ -151,26 +204,36 @@ export default function MemoryType({
 		}
 
 		const newSubmittedWords = [
-			...submittedWords,
+			...submittedWordsRef.current,
 			{
 				word: trimmedWord,
 				isCorrect,
 				timestamp: currentTime,
 				hidden: false,
 				attemptNumber: orderMatters ? currentAttempts + 1 : undefined,
-				cpm: isCorrect ? wordCpm : undefined,
+				cpm: undefined,
 			},
 		];
 
+		submittedWordsRef.current = newSubmittedWords;
 		setSubmittedWords(newSubmittedWords);
-		setLastSubmitTime(currentTime);
+		lastSubmitTimeRef.current = currentTime;
 		setCurrentInput("");
+		if (isCorrect) {
+			correctCharsTotalRef.current += trimmedWord.length;
+		}
 
 		// Auto-hide the word after 3 seconds
 		const wordIndex = newSubmittedWords.length - 1;
+		const existingTimeout = hideTimeoutsRef.current.get(wordIndex);
+		if (existingTimeout) clearTimeout(existingTimeout);
 		const timeoutId = setTimeout(() => {
 			setSubmittedWords((prev) =>
-				prev.map((w, i) => (i === wordIndex ? { ...w, hidden: true } : w))
+				prev.length <= wordIndex
+					? prev
+					: prev.map((w, i) =>
+							i === wordIndex ? { ...w, hidden: true } : w
+						)
 			);
 			hideTimeoutsRef.current.delete(wordIndex);
 		}, 3000);
@@ -184,34 +247,30 @@ export default function MemoryType({
 		// In unordered mode, accuracy is based on any correct words
 		const accuracy = orderMatters
 			? totalAttempts > 0
-				? (expectedOrderIndex / totalAttempts) * 100
+				? (nextExpectedOrderIndex / totalAttempts) * 100
 				: 100
 			: totalAttempts > 0
 			? (correctWords / totalAttempts) * 100
 			: 100;
 
-		// Calculate average CPM from all correct submissions
-		const correctSubmissions = newSubmittedWords.filter(
-			(w) => w.isCorrect && w.cpm !== undefined
-		);
-		const avgCpm =
-			correctSubmissions.length > 0
-				? correctSubmissions.reduce((sum, w) => sum + (w.cpm || 0), 0) /
-				  correctSubmissions.length
-				: 0;
-
-		setAverageCpm(avgCpm);
-		// Convert average CPM to WPM for the callback (divide by 5)
-		const wpm = avgCpm / 5;
+		// Compute CPM/WPM as total correct characters over total elapsed time.
+		// This avoids an unweighted per-word average and avoids the first-word 0-CPM bug.
+		const start = typingStartTimeRef.current ?? currentTime;
+		const elapsedMinutes = Math.max(0, (currentTime - start) / 60000);
+		const cpm =
+			elapsedMinutes > 0 ? correctCharsTotalRef.current / elapsedMinutes : 0;
+		setAverageCpm(cpm);
+		const wpm = cpm / 5;
 		onTypingChange(correctWords, totalAttempts, accuracy, wpm);
 
 		// Check completion
 		const isComplete = orderMatters
-			? expectedOrderIndex === wordList.length
+			? nextExpectedOrderIndex === wordList.length
 			: correctWords === wordList.length;
 
 		if (isComplete && !completedRef.current) {
 			completedRef.current = true;
+			setIsCompleted(true);
 			onComplete?.();
 		}
 
@@ -223,6 +282,7 @@ export default function MemoryType({
 	useEffect(() => {
 		if (forceComplete && !completedRef.current) {
 			completedRef.current = true;
+			queueMicrotask(() => setIsCompleted(true));
 			onComplete?.();
 		}
 	}, [forceComplete, onComplete]);
@@ -245,11 +305,11 @@ export default function MemoryType({
 						onPaste={(e) => e.preventDefault()}
 						placeholder="Type a word and press Enter..."
 						className="text-lg font-mono"
-						disabled={disabled}
+						disabled={interactionDisabled}
 						autoComplete="off"
 						autoCorrect="off"
 						autoCapitalize="off"
-						spellCheck="false"
+						spellCheck={false}
 					/>
 					<div className="flex items-center justify-between">
 						<Muted className="text-sm">
