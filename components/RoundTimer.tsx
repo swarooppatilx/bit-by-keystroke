@@ -63,7 +63,6 @@ export function RoundTimer({
 	const seconds = Math.floor((remaining % 60000) / 1000);
 	const progress =
 		durationMs > 0 ? ((durationMs - remaining) / durationMs) * 100 : 0;
-	const isLowTime = remaining < 60000;
 
 	return (
 		<div className={cn("space-y-2", className)}>

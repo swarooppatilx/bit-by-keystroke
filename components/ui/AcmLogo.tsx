@@ -2,15 +2,16 @@
 
 import Image from "next/image";
 import { useTheme } from "next-themes";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 export default function AcmLogo() {
     const { resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
 
-    useEffect(() => {
+    // Client-side only rendering to avoid hydration mismatch
+    if (typeof window !== "undefined" && !mounted) {
         setMounted(true);
-    }, []);
+    }
 
     // Prevent hydration mismatch
     if (!mounted) {

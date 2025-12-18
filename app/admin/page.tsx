@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { H1, H2, P, Muted } from "@/components/ui/typography";
 import { useToast } from "@/components/ui/toast";
 import { LoadingScreen } from "@/components/ui/spinner";
@@ -105,11 +104,7 @@ export default function AdminPage() {
     };
 
     if (checkingAuth) {
-        return (
-            <div className="min-h-screen bg-background flex items-center justify-center">
-                <P className="text-muted-foreground">Checking authentication...</P>
-            </div>
-        );
+        return <LoadingScreen message="Checking authentication..." />;
     }
 
     if (!isAuthenticated) {
@@ -120,11 +115,7 @@ export default function AdminPage() {
     }
 
     if (isLoading) {
-        return (
-            <div className="min-h-screen bg-background flex items-center justify-center">
-                <P className="text-muted-foreground">Loading admin panel...</P>
-            </div>
-        );
+        return <LoadingScreen message="Loading admin panel..." />;
     }
 
     if (!config) {

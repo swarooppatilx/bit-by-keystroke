@@ -90,7 +90,14 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
                         {error && <p className="text-destructive text-sm">{error}</p>}
 
                         <Button type="submit" className="w-full" disabled={isLoading}>
-                            {isLoading ? "Signing in..." : "Sign In"}
+                            {isLoading ? (
+                                <span className="flex items-center gap-2">
+                                    <Spinner size="sm" />
+                                    Signing in...
+                                </span>
+                            ) : (
+                                "Sign In"
+                            )}
                         </Button>
 
                         <p className="text-center text-sm text-muted-foreground">

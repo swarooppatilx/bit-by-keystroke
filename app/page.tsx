@@ -349,7 +349,7 @@ export default function Home() {
 								</ul>
 							</div>
 						) : (
-							<P className="text-muted-foreground">Loading schedule...</P>
+							<div className="flex justify-center py-4"><Spinner /></div>
 						)}
 					</CardContent>
 				</Card>

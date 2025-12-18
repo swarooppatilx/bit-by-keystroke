@@ -68,11 +68,7 @@ export default function LeaderboardPage() {
     const userRank = leaderboard.findIndex((entry) => entry.userId === user?.id) + 1;
 
     if (isLoading || !user) {
-        return (
-            <div className="min-h-screen bg-background flex items-center justify-center">
-                <p className="text-muted-foreground">Loading leaderboard...</p>
-            </div>
-        );
+        return <LoadingScreen message="Loading leaderboard..." />;
     }
 
     return (

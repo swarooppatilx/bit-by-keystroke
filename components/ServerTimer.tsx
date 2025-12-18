@@ -14,9 +14,12 @@ export function ServerTimer({ onTimeUpdate, className }: ServerTimerProps) {
     const [offset, setOffset] = useState<number>(0);
     const [mounted, setMounted] = useState(false);
 
-    useEffect(() => {
+    // Handle mount state separately
+    if (typeof window !== "undefined" && !mounted) {
         setMounted(true);
+    }
 
+    useEffect(() => {
         async function syncTime() {
             try {
                 const res = await fetch("/api/time");

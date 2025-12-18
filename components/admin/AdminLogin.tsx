@@ -83,12 +83,6 @@ export function AdminLogin({ onAuthSuccess }: AdminLoginProps) {
                         >
                             {isLoading ? "Authenticating..." : "Access Admin Panel"}
                         </Button>
-
-                        <Muted className="text-center text-xs">
-                            Default password: admin123
-                            <br />
-                            Set ADMIN_PASSWORD env variable to change
-                        </Muted>
                     </form>
                 </CardContent>
             </Card>
