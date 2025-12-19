@@ -226,7 +226,6 @@ response.headers.set('Cache-Control', 'public, max-age=300');
 - [ ] Change `JWT_SECRET` to strong random string (32+ chars)
 - [ ] Enable HTTPS only
 - [ ] Set secure cookies (Secure, HttpOnly, SameSite)
-- [ ] Implement rate limiting on auth endpoints
 - [ ] Add CORS restrictions
 - [ ] Enable MongoDB IP whitelist (Atlas)
 - [ ] Use environment variables for all secrets

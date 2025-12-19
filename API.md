@@ -416,19 +416,6 @@ Domain: yourdomain.com
 
 ---
 
-## Rate Limiting (Recommended)
-
-Implement rate limiting for production:
-
-| Endpoint | Limit | Window |
-|----------|-------|--------|
-| /api/auth/login | 5 | 15 minutes |
-| /api/auth/register | 3 | 1 hour |
-| /api/competition/submit | 20 | 1 hour |
-| /api/leaderboard | 100 | 1 minute |
-
----
-
 ## CORS & Security Headers
 
 ### Recommended Headers
