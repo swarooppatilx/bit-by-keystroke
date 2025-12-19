@@ -1,4 +1,4 @@
-# Bit-by-Keystrokes - Typing Competition Platform
+# Bit-by-Keystroke - Typing Competition Platform
 
 A secure, time-synchronized, multi-round typing competition platform built with Next.js 14+, TypeScript, MongoDB (Mongoose), and shadcn/ui.
 
