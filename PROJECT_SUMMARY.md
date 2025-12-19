@@ -363,7 +363,6 @@ npm start
 4. **Monitor & Scale**
    - Enable error tracking (Sentry)
    - Set up database monitoring
-   - Implement rate limiting
    - Monitor performance
 
 ## 📞 Support

@@ -194,7 +194,6 @@ lib/                       # Utilities (MongoDB, utilities)
 4. Set `NODE_ENV=production`
 5. Review and harden security headers
 6. Implement CSRF protection
-7. Add rate limiting to API endpoints
 
 ## Performance Tips
 
