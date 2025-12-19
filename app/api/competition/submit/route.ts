@@ -46,7 +46,7 @@ function calculateScore(
 export async function POST(req: NextRequest) {
     // Rate limit: 30 submissions per minute per IP
     const identifier = getClientIdentifier(req);
-    const { allowed, remaining, resetTime } = rateLimit(identifier, {
+    const { allowed, resetTime } = rateLimit(identifier, {
         interval: 60000, // 1 minute
         maxRequests: 30,
     });
@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
 
         // Use findOneAndUpdate with upsert to prevent duplicate key errors
         // This allows users to resubmit and update their score if needed
-        const score = await Score.findOneAndUpdate(
+        await Score.findOneAndUpdate(
             { user: userId, round },
             {
                 wpm,
