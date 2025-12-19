@@ -72,6 +72,66 @@ export async function GET() {
                 tabSwitchDisqualification: true,
                 serverSyncInterval: 100,
                 allowNetworkReconnect: true,
+                assets: {
+                    boot: "Press any key to get started. This is your warm-up round. Familiarize yourself with the keyboard and typing speed tracking.",
+                    code: `function fibonacci(n) {
+  if (n <= 1) return n;
+  return fibonacci(n - 1) + fibonacci(n - 2);
+}
+
+function factorial(n) {
+  return n === 0 ? 1 : n * factorial(n - 1);
+}
+
+function palindrome(str) {
+  const clean = str.replace(/[^a-z0-9]/gi, '').toLowerCase();
+  return clean === clean.split('').reverse().join('');
+}`,
+                    error: `function sumArray(arr) {
+  let total = 0;
+  for (let i = 0; i < arr.length; i++) {
+    total += arr[i];
+  }
+  return total;
+}
+
+function findMax(arr) {
+  let max = arr[0];
+  for (let i = 1; i < arr.length; i++) {
+    if (arr[i] > max) {
+      max = arr[i];
+    }
+  }
+  return max;
+}`,
+                    errorCode: `function sumArray(ar) {
+  let total = 0;
+  for (let i = 0; i <= arr.length; i++) {
+    total += arr[i];
+  }
+  return totl;
+}
+
+function findMax(arr) {
+  let max = arr[0];
+  for (let i = 1; i < arr.lenght; i++) {
+    if (arr[i] > max) {
+      max = arr[i]
+    }
+  }
+  return max;
+}`,
+                    memory: [
+                        "JavaScript",
+                        "TypeScript",
+                        "MongoDB",
+                        "Express",
+                        "Next.js",
+                        "React",
+                        "Tailwind",
+                        "Keyboard",
+                    ],
+                },
             });
 
             await config.save();
@@ -102,7 +162,23 @@ export async function PUT(request: Request) {
         if (!config) {
             config = new GameConfig(body);
         } else {
-            Object.assign(config, body);
+            // Preserve assets if not provided in the update
+            // Also filter out Mongoose metadata fields
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            const { assets, _id, __v, createdAt, updatedAt, ...updateFields } =
+                body;
+
+            // Preserve existing assets
+            const existingAssets = config.assets;
+
+            Object.assign(config, updateFields);
+
+            // Restore assets if they weren't in the update
+            if (!assets && existingAssets) {
+                config.assets = existingAssets;
+            } else if (assets) {
+                config.assets = { ...existingAssets, ...assets };
+            }
         }
 
         await config.save();
@@ -110,8 +186,13 @@ export async function PUT(request: Request) {
         return NextResponse.json(config, { status: 200 });
     } catch (error) {
         console.error("Failed to update config:", error);
-        return NextResponse.json({ error: "Failed to update config" }, {
-            status: 500,
-        });
+        const errorMessage =
+            error instanceof Error ? error.message : "Failed to update config";
+        return NextResponse.json(
+            { error: errorMessage },
+            {
+                status: 500,
+            },
+        );
     }
 }
