@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Muted } from "@/components/ui/typography";
@@ -35,6 +35,23 @@ export function CodeEditor({
 	const [isCompleted, setIsCompleted] = useState(false);
 	const startTimeRef = useRef<number | null>(null);
 	const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+	const initialRows = useMemo(() => {
+		const lineCount = Math.max(1, targetCode.split("\n").length);
+		return Math.min(80, Math.max(14, lineCount + 2));
+	}, [targetCode]);
+
+	const resizeTextarea = useCallback(() => {
+		const el = textareaRef.current;
+		if (!el) return;
+		// Shrink first, then grow to fit content.
+		el.style.height = "0px";
+		el.style.height = `${el.scrollHeight}px`;
+	}, []);
+
+	useLayoutEffect(() => {
+		resizeTextarea();
+	}, [code, targetCode, resizeTextarea]);
 
 	const normalizeWhitespace = (text: string) => {
 		return text
@@ -76,10 +93,10 @@ export function CodeEditor({
 		const accuracy =
 			comparisonCurrent.length > 0
 				? Math.round(
-					(correctChars /
-						Math.max(comparisonCurrent.length, comparisonTarget.length)) *
-					100
-				)
+						(correctChars /
+							Math.max(comparisonCurrent.length, comparisonTarget.length)) *
+							100
+				  )
 				: 100;
 
 		// Calculate WPM based only on correct characters typed
@@ -97,6 +114,7 @@ export function CodeEditor({
 
 		const newCode = e.target.value;
 		setCode(newCode);
+		resizeTextarea();
 
 		const metrics = calculateMetrics(newCode);
 		onCodeChange(newCode, metrics);
@@ -133,7 +151,8 @@ export function CodeEditor({
 						onChange={handleChange}
 						onPaste={(e) => e.preventDefault()}
 						disabled={disabled}
-						className="w-full h-125 p-4 font-mono text-sm bg-background border-0 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
+						rows={initialRows}
+						className="w-full p-4 font-mono text-sm bg-background border-0 rounded-lg resize-none overflow-hidden focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
 						spellCheck={false}
 						autoCapitalize="off"
 						autoComplete="off"

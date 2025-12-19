@@ -23,6 +23,19 @@ export function MonkeytypeTyping({
 	const inputRef = useRef<HTMLTextAreaElement>(null);
 	const completedRef = useRef(false);
 
+	const focusInput = () => {
+		const el = inputRef.current;
+		if (!el) return;
+		// Prevent the browser from scrolling the page when focusing the hidden textarea.
+		try {
+			(
+				el as unknown as { focus: (opts?: { preventScroll?: boolean }) => void }
+			).focus({ preventScroll: true });
+		} catch {
+			el.focus();
+		}
+	};
+
 	// Reset state when text changes (e.g., refresh button in Round 0)
 	useEffect(() => {
 		setTypedText("");
@@ -33,7 +46,7 @@ export function MonkeytypeTyping({
 	useEffect(() => {
 		if (disabled) return;
 
-		inputRef.current?.focus();
+		focusInput();
 
 		// Auto-focus on any keypress
 		const handleKeyDown = (e: KeyboardEvent) => {
@@ -42,7 +55,7 @@ export function MonkeytypeTyping({
 
 			// Focus the textarea if it's not already focused
 			if (document.activeElement !== inputRef.current) {
-				inputRef.current?.focus();
+				focusInput();
 			}
 		};
 
@@ -169,8 +182,8 @@ export function MonkeytypeTyping({
 		>
 			<div className="w-full h-full flex flex-col">
 				<div
-					className="flex-1 p-8 font-mono text-xl leading-relaxed cursor-text overflow-hidden"
-					onClick={() => inputRef.current?.focus()}
+					className="flex-1 p-8 font-mono text-xl leading-relaxed cursor-text overflow-auto max-h-[70vh]"
+					onClick={focusInput}
 				>
 					{renderCharacters()}
 				</div>
@@ -179,11 +192,11 @@ export function MonkeytypeTyping({
 					value={typedText}
 					onChange={(e) => handleChange(e.target.value)}
 					onPaste={(e) => e.preventDefault()}
-					className="sr-only"
+					className="fixed top-0 left-0 opacity-0 w-px h-px -z-10"
 					autoComplete="off"
 					autoCorrect="off"
 					autoCapitalize="off"
-					spellCheck="false"
+					spellCheck={false}
 					maxLength={text.length}
 				/>
 			</div>
