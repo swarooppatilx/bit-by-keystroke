@@ -242,9 +242,9 @@ export function GeneralSettings(props: GeneralSettingsProps) {
 							onChange={(e) =>
 								handleChange("serverSyncInterval", parseInt(e.target.value))
 							}
-							placeholder="100"
+							placeholder="5000"
 						/>
-						<Muted>How often clients sync with server (in milliseconds)</Muted>
+						<Muted>How often clients sync with server (in milliseconds). Default: 5000ms (5 seconds)</Muted>
 					</div>
 				</div>
 

@@ -70,7 +70,7 @@ export async function GET() {
                 ],
                 copyCasteDisabled: true,
                 tabSwitchDisqualification: true,
-                serverSyncInterval: 100,
+                serverSyncInterval: 5000,
                 allowNetworkReconnect: true,
                 assets: {
                     boot: "Press any key to get started. This is your warm-up round. Familiarize yourself with the keyboard and typing speed tracking.",
