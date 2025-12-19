@@ -19,7 +19,8 @@ export function RoundTimer({
 	onComplete,
 	className,
 }: RoundTimerProps) {
-	const [localRemaining, setLocalRemaining] = useState(serverTimeRemaining);
+	// Initialize state from server time
+	const [localRemaining, setLocalRemaining] = useState(() => serverTimeRemaining);
 	const lastServerTimeRef = useRef(serverTimeRemaining);
 	const onTimeUpdateRef = useRef(onTimeUpdate);
 	const onCompleteRef = useRef(onComplete);
@@ -34,16 +35,21 @@ export function RoundTimer({
 	// Sync with server time whenever it changes
 	useEffect(() => {
 		// Check if server time has actually changed (not just a re-render)
-		if (Math.abs(lastServerTimeRef.current - serverTimeRemaining) > 500) {
-			// Intentional sync with external server state - this is the correct pattern
-			// for syncing with external data sources that update periodically
-			setLocalRemaining(serverTimeRemaining);
+		const timeDiff = Math.abs(lastServerTimeRef.current - serverTimeRemaining);
+		if (timeDiff > 500) {
+			// Update the ref and state together
 			lastServerTimeRef.current = serverTimeRemaining;
 
 			// Reset completion flag when server time updates significantly (new round)
 			if (serverTimeRemaining > 1000 && hasCompletedRef.current) {
 				hasCompletedRef.current = false;
 			}
+
+			// This is a legitimate case of syncing with external server state.
+			// The server time is the source of truth and we need to update local state
+			// when it changes significantly to stay in sync with the server clock.
+			// eslint-disable-next-line react-hooks/set-state-in-effect
+			setLocalRemaining(() => serverTimeRemaining);
 		}
 	}, [serverTimeRemaining]);
 
@@ -71,7 +77,6 @@ export function RoundTimer({
 	const seconds = Math.floor((localRemaining % 60000) / 1000);
 	const progress =
 		durationMs > 0 ? ((durationMs - localRemaining) / durationMs) * 100 : 0;
-	const isLowTime = localRemaining < 60000;
 
 	return (
 		<div className={cn("space-y-2", className)}>

@@ -6,7 +6,7 @@ import { getClientIdentifier, rateLimit } from "@/lib/rateLimit";
 export async function GET(request: Request) {
     // Rate limit: 30 requests per minute per IP
     const identifier = getClientIdentifier(request);
-    const { allowed, remaining, resetTime } = rateLimit(identifier, {
+    const { allowed, resetTime } = rateLimit(identifier, {
         interval: 60000, // 1 minute
         maxRequests: 30,
     });

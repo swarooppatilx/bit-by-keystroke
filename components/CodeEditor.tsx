@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Muted } from "@/components/ui/typography";
@@ -76,10 +76,10 @@ export function CodeEditor({
 		const accuracy =
 			comparisonCurrent.length > 0
 				? Math.round(
-						(correctChars /
-							Math.max(comparisonCurrent.length, comparisonTarget.length)) *
-							100
-				  )
+					(correctChars /
+						Math.max(comparisonCurrent.length, comparisonTarget.length)) *
+					100
+				)
 				: 100;
 
 		// Calculate WPM based only on correct characters typed
