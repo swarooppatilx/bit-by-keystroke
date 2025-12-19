@@ -68,7 +68,7 @@ const gameConfigSchema = new mongoose.Schema<GameConfig>(
             required: true,
             default: true,
         },
-        serverSyncInterval: { type: Number, required: true, default: 100 },
+        serverSyncInterval: { type: Number, required: true, default: 5000 },
         allowNetworkReconnect: { type: Boolean, required: true, default: true },
         memoryOrderMatters: { type: Boolean, required: true, default: false },
         errorFixingIgnoreWhitespace: {
