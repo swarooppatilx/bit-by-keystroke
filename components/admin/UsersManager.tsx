@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/components/ui/toast";
 import { H3, P, Muted } from "@/components/ui/typography";
@@ -17,7 +16,11 @@ interface User {
 	registeredAt: string;
 }
 
-export function UsersManager() {
+interface UsersManagerProps {
+	onResetDatabase: () => void;
+}
+
+export function UsersManager({ onResetDatabase }: UsersManagerProps) {
 	const [users, setUsers] = useState<User[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [resetting, setResetting] = useState(false);
@@ -87,26 +90,48 @@ export function UsersManager() {
 				<Muted>View registered users and manage leaderboard</Muted>
 			</div>
 
-			{/* Leaderboard Reset */}
 			<Card>
 				<CardHeader>
-					<CardTitle>Reset Leaderboard</CardTitle>
+					<CardTitle>Danger Zone</CardTitle>
 				</CardHeader>
 				<CardContent className="space-y-4">
-					<Alert variant="warning">
-						<AlertDescription>
-							This will permanently delete all scores from the leaderboard. User
-							accounts will remain intact.
-						</AlertDescription>
-					</Alert>
-					<Button
-						variant="outline"
-						onClick={handleResetLeaderboard}
-						disabled={resetting}
-						className="border-destructive text-destructive hover:bg-destructive/10"
-					>
-						{resetting ? "Resetting..." : "Reset Leaderboard"}
-					</Button>
+					{/* Reset Leaderboard */}
+					<div className="space-y-3">
+						<div>
+							<P className="font-semibold">Reset Leaderboard</P>
+							<Muted className="text-sm">
+								Permanently delete all scores. User accounts remain intact.
+							</Muted>
+						</div>
+						<Button
+							variant="outline"
+							onClick={handleResetLeaderboard}
+							disabled={resetting}
+							className="border-destructive text-destructive hover:bg-destructive/10"
+						>
+							{resetting ? "Resetting..." : "Reset Leaderboard"}
+						</Button>
+					</div>
+
+					<Separator />
+
+					{/* Reset Database */}
+					<div className="space-y-3">
+						<div>
+							<P className="font-semibold">Reset Entire Database</P>
+							<Muted className="text-sm">
+								Permanently delete ALL users, scores, and reset configuration to
+								defaults.
+							</Muted>
+						</div>
+						<Button
+							variant="outline"
+							onClick={onResetDatabase}
+							className="border-destructive text-destructive hover:bg-destructive/10"
+						>
+							Reset Entire Database
+						</Button>
+					</div>
 				</CardContent>
 			</Card>
 

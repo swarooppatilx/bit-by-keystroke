@@ -1,17 +1,17 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "./button";
 
 export function ThemeToggle() {
     const { theme, setTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
 
-    // Client-side only rendering
-    if (typeof window !== "undefined" && !mounted) {
+    // Only show the theme toggle after mounting to avoid hydration mismatch
+    useEffect(() => {
         setMounted(true);
-    }
+    }, []);
 
     if (!mounted) {
         return (

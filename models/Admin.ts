@@ -12,6 +12,14 @@ export interface RoundConfig {
     };
 }
 
+export interface RoundAssets {
+    boot: string;
+    code: string;
+    error: string;
+    errorCode: string;
+    memory: string[];
+}
+
 export interface GameConfig {
     competitionStartTime: number; // unix timestamp
     competitionEndTime: number; // unix timestamp
@@ -24,6 +32,7 @@ export interface GameConfig {
     allowNetworkReconnect: boolean;
     memoryOrderMatters: boolean;
     errorFixingIgnoreWhitespace: boolean;
+    assets: RoundAssets;
 }
 
 const gameConfigSchema = new mongoose.Schema<GameConfig>(
@@ -66,6 +75,13 @@ const gameConfigSchema = new mongoose.Schema<GameConfig>(
             type: Boolean,
             required: true,
             default: false,
+        },
+        assets: {
+            boot: { type: String },
+            code: { type: String },
+            error: { type: String },
+            errorCode: { type: String },
+            memory: [{ type: String }],
         },
     },
     { timestamps: true },

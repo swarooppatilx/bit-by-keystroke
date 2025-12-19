@@ -59,12 +59,14 @@ export function RoundTimer({
 			setLocalRemaining((prev) => {
 				// Otherwise countdown smoothly
 				const newRemaining = Math.max(0, prev - 100);
-				onTimeUpdateRef.current?.(newRemaining);
 
 				if (newRemaining <= 0 && !hasCompletedRef.current) {
 					hasCompletedRef.current = true;
-					onCompleteRef.current?.();
+					queueMicrotask(() => onCompleteRef.current?.());
 				}
+
+				// Call onTimeUpdate outside of state update
+				queueMicrotask(() => onTimeUpdateRef.current?.(newRemaining));
 
 				return newRemaining;
 			});

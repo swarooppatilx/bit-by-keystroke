@@ -23,6 +23,8 @@ export default function AdminPage() {
 	const [activeRound, setActiveRound] = useState(0);
 	const [isAuthenticated, setIsAuthenticated] = useState(false);
 	const [checkingAuth, setCheckingAuth] = useState(true);
+	const [showResetDialog, setShowResetDialog] = useState(false);
+	const [isResetting, setIsResetting] = useState(false);
 	const { addToast } = useToast();
 
 	useEffect(() => {
@@ -54,13 +56,22 @@ export default function AdminPage() {
 		if (!config) return;
 
 		try {
+			// Filter out Mongoose metadata fields and assets (assets are updated separately)
+			// eslint-disable-next-line @typescript-eslint/no-unused-vars
+			const { _id, __v, createdAt, updatedAt, assets, ...cleanConfig } =
+				config as unknown as Record<string, unknown>;
+
 			const res = await adminFetch("/api/admin/config", {
 				method: "PUT",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ ...config, ...updatedConfig }),
+				body: JSON.stringify({ ...cleanConfig, ...updatedConfig }),
 			});
 
-			if (!res.ok) throw new Error("Failed to save config");
+			if (!res.ok) {
+				const errorData = await res.json().catch(() => ({}));
+				console.error("Failed to save config:", errorData);
+				throw new Error(errorData.error || "Failed to save config");
+			}
 
 			const updated = await res.json();
 			setConfig(updated);
@@ -73,7 +84,7 @@ export default function AdminPage() {
 			console.error("Failed to save config:", error);
 			addToast({
 				title: "Error",
-				description: "Failed to save configuration",
+				description: error instanceof Error ? error.message : "Failed to save configuration",
 				variant: "error",
 			});
 		}
@@ -106,6 +117,42 @@ export default function AdminPage() {
 		localStorage.removeItem("adminToken");
 		setIsAuthenticated(false);
 		setConfig(null);
+	};
+
+	const handleReset = async () => {
+		setIsResetting(true);
+		try {
+			const res = await adminFetch("/api/admin/reset", {
+				method: "POST",
+			});
+
+			if (!res.ok) {
+				const errorData = await res.json().catch(() => ({}));
+				throw new Error(errorData.error || "Failed to reset database");
+			}
+
+			addToast({
+				title: "Success",
+				description: "Database reset successfully. Reloading...",
+				variant: "success",
+			});
+
+			// Reload config after reset
+			setTimeout(() => {
+				fetchConfig();
+				setShowResetDialog(false);
+			}, 1500);
+		} catch (error) {
+			console.error("Failed to reset database:", error);
+			addToast({
+				title: "Error",
+				description:
+					error instanceof Error ? error.message : "Failed to reset database",
+				variant: "error",
+			});
+		} finally {
+			setIsResetting(false);
+		}
 	};
 
 	if (checkingAuth) {
@@ -160,41 +207,37 @@ export default function AdminPage() {
 				<div className="flex gap-4 border-b">
 					<button
 						onClick={() => setActiveTab("general")}
-						className={`pb-3 px-1 text-sm font-semibold transition ${
-							activeTab === "general"
-								? "border-b-2 border-foreground text-foreground"
-								: "text-muted-foreground hover:text-foreground"
-						}`}
+						className={`pb-3 px-1 text-sm font-semibold transition ${activeTab === "general"
+							? "border-b-2 border-foreground text-foreground"
+							: "text-muted-foreground hover:text-foreground"
+							}`}
 					>
 						General Settings
 					</button>
 					<button
 						onClick={() => setActiveTab("rounds")}
-						className={`pb-3 px-1 text-sm font-semibold transition ${
-							activeTab === "rounds"
-								? "border-b-2 border-foreground text-foreground"
-								: "text-muted-foreground hover:text-foreground"
-						}`}
+						className={`pb-3 px-1 text-sm font-semibold transition ${activeTab === "rounds"
+							? "border-b-2 border-foreground text-foreground"
+							: "text-muted-foreground hover:text-foreground"
+							}`}
 					>
 						Round Configuration
 					</button>
 					<button
 						onClick={() => setActiveTab("content")}
-						className={`pb-3 px-1 text-sm font-semibold transition ${
-							activeTab === "content"
-								? "border-b-2 border-foreground text-foreground"
-								: "text-muted-foreground hover:text-foreground"
-						}`}
+						className={`pb-3 px-1 text-sm font-semibold transition ${activeTab === "content"
+							? "border-b-2 border-foreground text-foreground"
+							: "text-muted-foreground hover:text-foreground"
+							}`}
 					>
 						Content Management
 					</button>
 					<button
 						onClick={() => setActiveTab("users")}
-						className={`pb-3 px-1 text-sm font-semibold transition ${
-							activeTab === "users"
-								? "border-b-2 border-foreground text-foreground"
-								: "text-muted-foreground hover:text-foreground"
-						}`}
+						className={`pb-3 px-1 text-sm font-semibold transition ${activeTab === "users"
+							? "border-b-2 border-foreground text-foreground"
+							: "text-muted-foreground hover:text-foreground"
+							}`}
 					>
 						Users & Leaderboard
 					</button>
@@ -234,11 +277,10 @@ export default function AdminPage() {
 								<button
 									key={round.roundNumber}
 									onClick={() => setActiveRound(idx)}
-									className={`pb-2 px-3 text-sm font-semibold transition ${
-										activeRound === idx
-											? "border-b-2 border-foreground text-foreground"
-											: "text-muted-foreground hover:text-foreground"
-									}`}
+									className={`pb-2 px-3 text-sm font-semibold transition ${activeRound === idx
+										? "border-b-2 border-foreground text-foreground"
+										: "text-muted-foreground hover:text-foreground"
+										}`}
 								>
 									Round {round.roundNumber}
 								</button>
@@ -260,7 +302,11 @@ export default function AdminPage() {
 				{activeTab === "content" && <ContentEditor onUpdate={fetchConfig} />}
 
 				{/* Users Tab */}
-				{activeTab === "users" && <UsersManager />}
+				{activeTab === "users" && (
+					<UsersManager
+						onResetDatabase={() => setShowResetDialog(true)}
+					/>
+				)}
 
 				{/* Configuration Summary */}
 				<Card>
@@ -278,7 +324,7 @@ export default function AdminPage() {
 								<P className="text-2xl font-semibold">
 									{Math.round(
 										(config.competitionEndTime - config.competitionStartTime) /
-											(1000 * 60)
+										(1000 * 60)
 									)}{" "}
 									min
 								</P>
@@ -299,6 +345,51 @@ export default function AdminPage() {
 					</CardContent>
 				</Card>
 			</div>
+
+			{/* Reset Confirmation Dialog */}
+			{showResetDialog && (
+				<div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+					<Card className="max-w-md w-full mx-4">
+						<CardHeader>
+							<CardTitle className="text-destructive">
+								⚠️ Reset Database
+							</CardTitle>
+						</CardHeader>
+						<CardContent className="space-y-4">
+							<P>
+								This will permanently delete:
+							</P>
+							<ul className="list-disc list-inside space-y-1 text-sm">
+								<li>All registered users</li>
+								<li>All scores and submissions</li>
+								<li>Current configuration (reset to default)</li>
+								<li>All content (reset to default)</li>
+							</ul>
+							<P className="text-destructive font-semibold">
+								This action cannot be undone!
+							</P>
+							<div className="flex gap-2 pt-4">
+								<Button
+									variant="destructive"
+									onClick={handleReset}
+									disabled={isResetting}
+									className="flex-1"
+								>
+									{isResetting ? "Resetting..." : "Yes, Reset Everything"}
+								</Button>
+								<Button
+									variant="outline"
+									onClick={() => setShowResetDialog(false)}
+									disabled={isResetting}
+									className="flex-1"
+								>
+									Cancel
+								</Button>
+							</div>
+						</CardContent>
+					</Card>
+				</div>
+			)}
 		</div>
 	);
 }

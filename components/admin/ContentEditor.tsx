@@ -35,12 +35,12 @@ export function ContentEditor({ onUpdate }: ContentEditorProps) {
 				]);
 
 				if (cancelled) return;
-				setBootText(boot.asset);
-				setCodeText(code.asset);
-				setErrorText(error.asset);
-				setErrorCodeText(errorCode.asset);
+				setBootText(boot.asset || "");
+				setCodeText(code.asset || "");
+				setErrorText(error.asset || "");
+				setErrorCodeText(errorCode.asset || "");
 				setMemoryWords(
-					Array.isArray(memory.asset) ? memory.asset.join("\n") : memory.asset
+					Array.isArray(memory.asset) ? memory.asset.join("\n") : (memory.asset || "")
 				);
 			} catch (error) {
 				if (cancelled) return;
@@ -106,7 +106,7 @@ export function ContentEditor({ onUpdate }: ContentEditorProps) {
 				<CardHeader>
 					<div className="flex justify-between items-center">
 						<CardTitle>Round 0: Boot/Warm-up Text</CardTitle>
-						<Badge variant="outline">{bootText.length} chars</Badge>
+						<Badge variant="outline">{(bootText || "").length} chars</Badge>
 					</div>
 				</CardHeader>
 				<CardContent className="space-y-4">
@@ -135,9 +135,9 @@ export function ContentEditor({ onUpdate }: ContentEditorProps) {
 						<CardTitle>Round 1: Code Typing</CardTitle>
 						<div className="flex gap-2">
 							<Badge variant="outline">
-								{codeText.split("\n").length} lines
+								{(codeText || "").split("\n").length} lines
 							</Badge>
-							<Badge variant="outline">{codeText.length} chars</Badge>
+							<Badge variant="outline">{(codeText || "").length} chars</Badge>
 						</div>
 					</div>
 				</CardHeader>
@@ -178,9 +178,9 @@ export function ContentEditor({ onUpdate }: ContentEditorProps) {
 						</Muted>
 						<div className="flex gap-2 mb-2">
 							<Badge variant="outline">
-								{errorText.split("\n").length} lines
+								{(errorText || "").split("\n").length} lines
 							</Badge>
-							<Badge variant="outline">{errorText.length} chars</Badge>
+							<Badge variant="outline">{(errorText || "").length} chars</Badge>
 						</div>
 						<textarea
 							value={errorText}
@@ -199,9 +199,9 @@ export function ContentEditor({ onUpdate }: ContentEditorProps) {
 						</Muted>
 						<div className="flex gap-2 mb-2">
 							<Badge variant="outline">
-								{errorCodeText.split("\n").length} lines
+								{(errorCodeText || "").split("\n").length} lines
 							</Badge>
-							<Badge variant="outline">{errorCodeText.length} chars</Badge>
+							<Badge variant="outline">{(errorCodeText || "").length} chars</Badge>
 						</div>
 						<textarea
 							value={errorCodeText}
@@ -234,7 +234,7 @@ export function ContentEditor({ onUpdate }: ContentEditorProps) {
 					<div className="flex justify-between items-center">
 						<CardTitle>Round 3: Memory Words</CardTitle>
 						<Badge variant="outline">
-							{memoryWords.split("\n").filter((w) => w.trim()).length} words
+							{(memoryWords || "").split("\n").filter((w) => w.trim()).length} words
 						</Badge>
 					</div>
 				</CardHeader>

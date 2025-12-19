@@ -113,9 +113,9 @@ export default function LeaderboardPage() {
                             Thank you for participating in <span className="font-semibold">Bit-by-Keystroke</span>
                         </P>
                         <div className="space-y-2">
-                            <P className="text-muted-foreground">
+                            <div className="text-sm text-muted-foreground">
                                 Your ranking: <Badge className="ml-2 px-3 py-1">{userRank > 0 ? `#${userRank}` : "N/A"}</Badge>
-                            </P>
+                            </div>
                             {leaderboard.length > 0 && leaderboard[0] && (
                                 <P className="text-muted-foreground">
                                     Top score: <span className="font-semibold">{leaderboard[0].totalScore}</span>
