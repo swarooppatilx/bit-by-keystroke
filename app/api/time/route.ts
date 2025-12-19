@@ -1,36 +1,8 @@
 import { NextResponse } from "next/server";
 import connectToDB from "@/lib/mongoose";
 import GameConfig from "@/models/Admin";
-import { getClientIdentifier, rateLimit } from "@/lib/rateLimit";
 
 export async function GET(request: Request) {
-    // Rate limit: 20 requests per 10 seconds per IP
-    const identifier = getClientIdentifier(request);
-    const { allowed, remaining, resetTime } = rateLimit(identifier, {
-        interval: 10000, // 10 seconds
-        maxRequests: 20,
-    });
-
-    if (!allowed) {
-        return NextResponse.json(
-            {
-                error: "Too many requests",
-                message: "Rate limit exceeded. Please try again later.",
-                resetTime,
-            },
-            {
-                status: 429,
-                headers: {
-                    "X-RateLimit-Limit": "20",
-                    "X-RateLimit-Remaining": "0",
-                    "X-RateLimit-Reset": new Date(resetTime).toISOString(),
-                    "Retry-After": Math.ceil((resetTime - Date.now()) / 1000)
-                        .toString(),
-                },
-            },
-        );
-    }
-
     try {
         await connectToDB();
         const config = await GameConfig.findOne();
@@ -58,10 +30,10 @@ export async function GET(request: Request) {
 
         const WAITING_PERIOD =
             typeof (config as { waitingPeriodMs?: unknown }).waitingPeriodMs ===
-                "number"
+                    "number"
                 ? Math.max(
                     0,
-                    (config as { waitingPeriodMs: number }).waitingPeriodMs
+                    (config as { waitingPeriodMs: number }).waitingPeriodMs,
                 )
                 : 30000;
         const scheduleDuration = (roundConfigs as Array<{ durationMs: number }>)
@@ -159,13 +131,6 @@ export async function GET(request: Request) {
                 message,
                 isWaitingPhase,
                 nextTransitionUnixMs,
-            },
-            {
-                headers: {
-                    "X-RateLimit-Limit": "20",
-                    "X-RateLimit-Remaining": remaining.toString(),
-                    "X-RateLimit-Reset": new Date(resetTime).toISOString(),
-                },
             },
         );
     } catch (error) {

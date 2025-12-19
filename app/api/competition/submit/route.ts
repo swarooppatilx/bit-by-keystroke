@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import connectToDB from "@/lib/mongoose";
 import Score from "@/models/Score";
 import jwt from "jsonwebtoken";
-import { getClientIdentifier, rateLimit } from "@/lib/rateLimit";
 
 const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key";
 
@@ -44,34 +43,6 @@ function calculateScore(
 }
 
 export async function POST(req: NextRequest) {
-    // Rate limit: 30 submissions per minute per IP
-    const identifier = getClientIdentifier(req);
-    const { allowed, resetTime } = rateLimit(identifier, {
-        interval: 60000, // 1 minute
-        maxRequests: 30,
-    });
-
-    if (!allowed) {
-        return NextResponse.json(
-            {
-                error: "Too many submissions",
-                message:
-                    "Rate limit exceeded. Please wait before submitting again.",
-                resetTime,
-            },
-            {
-                status: 429,
-                headers: {
-                    "X-RateLimit-Limit": "30",
-                    "X-RateLimit-Remaining": "0",
-                    "X-RateLimit-Reset": new Date(resetTime).toISOString(),
-                    "Retry-After": Math.ceil((resetTime - Date.now()) / 1000)
-                        .toString(),
-                },
-            },
-        );
-    }
-
     try {
         const token = req.cookies.get("authToken")?.value;
 
