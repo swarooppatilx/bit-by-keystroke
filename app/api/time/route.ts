@@ -30,10 +30,10 @@ export async function GET(request: Request) {
 
         const WAITING_PERIOD =
             typeof (config as { waitingPeriodMs?: unknown }).waitingPeriodMs ===
-                "number"
+                    "number"
                 ? Math.max(
                     0,
-                    (config as { waitingPeriodMs: number }).waitingPeriodMs
+                    (config as { waitingPeriodMs: number }).waitingPeriodMs,
                 )
                 : 30000;
         const scheduleDuration = (roundConfigs as Array<{ durationMs: number }>)
